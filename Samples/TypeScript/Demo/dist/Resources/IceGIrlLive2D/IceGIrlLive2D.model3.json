@@ -1,26 +1,70 @@
 {
-	"Version": 3,
-	"FileReferences": {
-		"Moc": "IceGirl.moc3",
-		"Textures": [
-			"IceGirl.8192/texture_00.png",
-			"IceGirl.8192/texture_01.png",
-			"IceGirl.8192/texture_02.png",
-			"IceGirl.8192/texture_03.png"
-		],
-		"Physics": "IceGirl.physics3.json",
-		"DisplayInfo": "IceGirl.cdi3.json"
-	},
-	"Groups": [
-		{
-			"Target": "Parameter",
-			"Name": "LipSync",
-			"Ids": []
-		},
-		{
-			"Target": "Parameter",
-			"Name": "EyeBlink",
-			"Ids": []
-		}
-	]
+  "Version": 3,
+  "FileReferences": {
+    "Moc": "IceGirl.moc3",
+    "Textures": [
+      "IceGirl.8192/texture_00.png",
+      "IceGirl.8192/texture_01.png",
+      "IceGirl.8192/texture_02.png",
+      "IceGirl.8192/texture_03.png"
+    ],
+    "Physics": "IceGirl.physics3.json",
+    "DisplayInfo": "IceGirl.cdi3.json"
+  },
+  "Groups": [
+    {
+      "Target": "Parameter",
+      "Name": "LipSync",
+      "Ids": ["ParamMouthOpenY"]
+    },
+    {
+      "Target": "Parameter",
+      "Name": "EyeBlink",
+      "Ids": []
+    }
+  ],
+  "ParameterSettings": [
+    {
+      "Folder": "",
+      "Name": "Mouth Open",
+      "Input": "LipSync",
+      "InputRangeLower": 0.0,
+      "InputRangeUpper": 1.0,
+      "OutputRangeLower": 0.0,
+      "OutputRangeUpper": 2.0999999046325685,
+      "ClampInput": false,
+      "ClampOutput": false,
+      "UseBlinking": false,
+      "UseBreathing": false,
+      "OutputLive2D": "ParamMouthOpenY",
+      "Smoothing": 0,
+      "Minimized": false
+    }
+  ],
+  "Hotkeys": [],
+  "HotkeySettings": {
+    "UseOnScreenHotkeys": false,
+    "UseKeyboardHotkeys": true,
+    "SendOnScreenHotkeysToPC": true,
+    "OnScreenHotkeyAlpha": 75
+  },
+  "ArtMeshDetails": {
+    "ArtMeshesExcludedFromPinning": [],
+    "ArtMeshesThatDeleteItemsOnDrop": [],
+    "ArtMeshSceneLightingMultipliers": [],
+    "ArtMeshMultiplyAndScreenColors": []
+  },
+  "ParameterCustomization": {
+    "ParametersExcludedFromVNetSmoothing": []
+  },
+  "PhysicsCustomizationSettings": {
+    "PhysicsMultipliersPerPhysicsGroup": [],
+    "WindMultipliersPerPhysicsGroup": [],
+    "DraggingPhysicsMultipliersPerPhysicsGroup": []
+  },
+  "FolderInfo": {
+    "HotkeyFolders": [],
+    "ConfigItemFolders": []
+  },
+  "SavedActiveExpressions": []
 }

@@ -13,6 +13,7 @@ import * as LAppDefine from './lappdefine';
 import { LAppModel } from './lappmodel';
 import { LAppPal } from './lapppal';
 import { LAppSubdelegate } from './lappsubdelegate';
+import { currentLipSyncAnalyzer } from './voice-synthesis';
 
 /**
  * サンプルアプリケーションにおいてCubismModelを管理するクラス
@@ -78,27 +79,29 @@ export class LAppLive2DManager {
    */
   public onUpdate(): void {
     const { width, height } = this._subdelegate.getCanvas();
-
-    const projection: CubismMatrix44 = new CubismMatrix44();
-    const model: LAppModel = this._models.at(0);
-
+    const projection = new CubismMatrix44();
+    const model = this._models.at(0);
+    if (!model) return;
     if (model.getModel()) {
       if (model.getModel().getCanvasWidth() > 1.0 && width < height) {
-        // 横に長いモデルを縦長ウィンドウに表示する際モデルの横サイズでscaleを算出する
         model.getModelMatrix().setWidth(2.0);
         projection.scale(1.0, width / height);
       } else {
         projection.scale(height / width, 1.0);
       }
-
-      // 必要があればここで乗算
       if (this._viewMatrix != null) {
         projection.multiplyByMatrix(this._viewMatrix);
       }
     }
-
+    // Set volume from lip sync analyzer to model (or zero if none)
+    if (currentLipSyncAnalyzer) {
+      const volume = currentLipSyncAnalyzer.getVolume();
+      model.setExternalLipSyncValue(volume);
+    } else {
+      model.setExternalLipSyncValue(0);
+    }
     model.update();
-    model.draw(projection); // 参照渡しなのでprojectionは変質する。
+    model.draw(projection);
   }
 
   /**

@@ -1,3 +1,7 @@
+import { LipSyncAnalyzer } from './lipSyncAnalyzer';
+
+export let currentLipSyncAnalyzer: LipSyncAnalyzer | null = null;
+
 export class ElevenLabsVoiceSynthesis {
   private voiceId: string = 'eVItLK1UvXctxuaRV2Oq'; // Sexy Female Villain Voice
 
@@ -17,7 +21,7 @@ export class ElevenLabsVoiceSynthesis {
         headers: {
           'Accept': 'audio/mpeg',
           'Content-Type': 'application/json',
-          'xi-api-key': apiKey
+          'xi-api-key': apiKey,
         },
         body: JSON.stringify({
           text: text,
@@ -26,9 +30,9 @@ export class ElevenLabsVoiceSynthesis {
             stability: 0.6,
             similarity_boost: 0.8,
             style: 0.85,
-            use_speaker_boost: true
-          }
-        })
+            use_speaker_boost: true,
+          },
+        }),
       });
 
       if (!response.ok) {
@@ -37,25 +41,29 @@ export class ElevenLabsVoiceSynthesis {
 
       const audioBlob = await response.blob();
       const audioUrl = URL.createObjectURL(audioBlob);
-      
+
       const audio = new Audio(audioUrl);
-      
+
+      // Create and expose LipSyncAnalyzer for this audio element
+      currentLipSyncAnalyzer = new LipSyncAnalyzer(audio);
+
       return new Promise((resolve, reject) => {
         audio.onended = () => {
           URL.revokeObjectURL(audioUrl);
+          currentLipSyncAnalyzer = null;
           console.log('✅ ElevenLabs villain voice completed');
           resolve();
         };
-        
+
         audio.onerror = (error) => {
           URL.revokeObjectURL(audioUrl);
+          currentLipSyncAnalyzer = null;
           reject(error);
         };
 
         audio.play();
         console.log('🎤 Playing ElevenLabs seductive villain voice...');
       });
-
     } catch (error) {
       console.error('ElevenLabs TTS error:', error);
       return this.fallbackToWebSpeech(text);
@@ -70,7 +78,7 @@ export class ElevenLabsVoiceSynthesis {
       utterance.volume = 0.9;
       utterance.onend = () => resolve();
       utterance.onerror = () => resolve();
-      
+
       console.log('🎤 Using Web Speech API fallback with villain settings');
       speechSynthesis.speak(utterance);
     });
