@@ -46,9 +46,8 @@
     },
     "frenzy": {
       "parameters": [
-        { "param": "ParamFrenzy", "value": 1.0, "blendMode": "replace" },
-        { "param": "ParamEyeLOpen", "value": 1.2, "blendMode": "replace" },
-        { "param": "ParamEyeROpen", "value": 1.2, "blendMode": "replace" }
+        { "param": "Param33", "value": 0.8, "blendMode": "replace" },
+        { "param": "ParamMouthForm", "value": -0.3, "blendMode": "replace" }
       ],
       "intensity": 0.9,
       "duration": 2000,

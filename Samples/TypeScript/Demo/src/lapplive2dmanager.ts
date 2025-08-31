@@ -164,25 +164,43 @@ export class LAppLive2DManager {
     console.group(`🎬 [LAppManager] Applying Emotion to Model`);
     console.log(`Emotion: ${emotionResult.emotion}, Intensity: ${emotionResult.intensity.toFixed(3)}`);
     
-    const emotionBlends = this.emotionSync.setEmotion(emotionResult);
-    const model = this._models.at(0); // Corrected from getModel(0)
+    // 🔍 DEBUG: Check if emotionSync exists
+    console.log(`🔍 [DEBUG] emotionSync exists:`, !!this.emotionSync);
+    console.log(`🔍 [DEBUG] emotionSync type:`, typeof this.emotionSync);
     
-    if (!model) {
-        console.error('❌ No model available');
+    if (!this.emotionSync) {
+        console.error('❌ [DEBUG] emotionSync is null/undefined!');
         console.groupEnd();
         return;
     }
     
-    console.log(`🎭 Model found, applying ${emotionBlends.length} parameter changes:`);
-    
-    emotionBlends.forEach((blend, index) => {
-        console.log(`[${index}] Applying: ${blend.param} = ${blend.value.toFixed(3)}`); // Corrected from blend.parameter
-        const success = model.setParameterValueByName(blend.param, blend.value); // Corrected from blend.parameter
+    try {
+        console.log(`🔍 [DEBUG] About to call emotionSync.setEmotion...`);
+        const emotionBlends = this.emotionSync.setEmotion(emotionResult);
+        console.log(`🔍 [DEBUG] setEmotion returned:`, emotionBlends);
         
-        if (!success) {
-            console.error(`❌ Failed to apply parameter: ${blend.param}`); // Corrected from blend.parameter
+        const model = this._models.at(0); // Corrected from getModel(0)
+        
+        if (!model) {
+            console.error('❌ No model available');
+            console.groupEnd();
+            return;
         }
-    });
+        
+        console.log(`🎭 Model found, applying ${emotionBlends.length} parameter changes:`);
+        
+        emotionBlends.forEach((blend, index) => {
+            console.log(`[${index}] Applying: ${blend.param} = ${blend.value.toFixed(3)}`);
+            const success = model.setParameterValueByName(blend.param, blend.value);
+            
+            if (!success) {
+                console.error(`❌ Failed to apply parameter: ${blend.param}`);
+            }
+        });
+        
+    } catch (error) {
+        console.error('❌ [DEBUG] Error calling emotionSync.setEmotion:', error);
+    }
     
     console.groupEnd();
   }

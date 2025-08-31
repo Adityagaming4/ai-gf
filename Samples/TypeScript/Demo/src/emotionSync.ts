@@ -45,8 +45,13 @@ export class EmotionSync {
       const config = await fetch('./emotion-config.json').then(r => r.json());
       this.emotionMappings = config.emotionMappings;
       this.emotionCombinations = config.emotionCombinations;
+      console.log('[EmotionSync] Successfully loaded emotion-config.json.');
+      console.log(`[EmotionSync] Mappings loaded: ${Object.keys(this.emotionMappings).length} emotion mappings.`);
     } catch (error) {
-      console.error('Failed to load emotion config:', error);
+      console.error('❌ [EmotionSync] Failed to load emotion config:', error);
+      // Ensure mappings are empty if loading fails
+      this.emotionMappings = {};
+      this.emotionCombinations = {};
     }
   }
 
