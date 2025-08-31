@@ -151,19 +151,40 @@ export class LAppLive2DManager {
     }
   }
 
-  public setModelEmotion(text: string): void {
-    const emotionResult = this.emotionAnalyzer.analyzeText(text);
-    const emotionBlends = this.emotionSync.setEmotion(emotionResult);
-    
-    if (emotionBlends && this._models.getSize() > 0) {
-      const model = this._models.at(0);
-      
-      if (model) {
-        emotionBlends.forEach(blend => {
-          this.applyEmotionBlend(model, blend);
-        });
-      }
+  
+
+  public processTextEmotion(text: string): void {
+    const emotionResult = this.emotionAnalyzer.analyzeEmotion(text);
+    if (emotionResult.confidence > 0.3) { // Threshold for emotion detection
+        this.applyEmotionToModel(emotionResult);
     }
+  }
+
+  public applyEmotionToModel(emotionResult: EmotionResult): void {
+    console.group(`🎬 [LAppManager] Applying Emotion to Model`);
+    console.log(`Emotion: ${emotionResult.emotion}, Intensity: ${emotionResult.intensity.toFixed(3)}`);
+    
+    const emotionBlends = this.emotionSync.setEmotion(emotionResult);
+    const model = this._models.at(0); // Corrected from getModel(0)
+    
+    if (!model) {
+        console.error('❌ No model available');
+        console.groupEnd();
+        return;
+    }
+    
+    console.log(`🎭 Model found, applying ${emotionBlends.length} parameter changes:`);
+    
+    emotionBlends.forEach((blend, index) => {
+        console.log(`[${index}] Applying: ${blend.param} = ${blend.value.toFixed(3)}`); // Corrected from blend.parameter
+        const success = model.setParameterValueByName(blend.param, blend.value); // Corrected from blend.parameter
+        
+        if (!success) {
+            console.error(`❌ Failed to apply parameter: ${blend.param}`); // Corrected from blend.parameter
+        }
+    });
+    
+    console.groupEnd();
   }
 
   private applyEmotionBlend(model: LAppModel, blend: EmotionBlend): void {
@@ -217,17 +238,7 @@ export class LAppLive2DManager {
   public testEmotion(emotionName: keyof typeof this.testEmotions): void {
     const emotionResult = this.testEmotions[emotionName];
     if (emotionResult) {
-      const emotionBlends = this.emotionSync.setEmotion(emotionResult);
-      
-      if (emotionBlends && this._models.getSize() > 0) {
-        const model = this._models.at(0);
-        
-        if (model) {
-          emotionBlends.forEach(blend => {
-            this.applyEmotionBlend(model, blend);
-          });
-        }
-      }
+      this.applyEmotionToModel(emotionResult);
     }
   }
 
@@ -235,6 +246,19 @@ export class LAppLive2DManager {
   public updateEmotions(deltaTime: number): void {
     // Fade emotions over time
     this.emotionSync.fadeEmotions(deltaTime);
+    
+    // Apply any active emotion blends to the model
+    const activeBlends = this.emotionSync.getActiveEmotions(); // Corrected from getActiveBlends()
+    if (activeBlends && activeBlends.size > 0) { // Corrected from .length to .size
+        console.log(`🔄 [LAppManager] Updating ${activeBlends.size} active emotion blends`); // Corrected from .length to .size
+        // Apply each active blend...
+        activeBlends.forEach((blend, param) => { // Iterate Map correctly
+            const model = this._models.at(0);
+            if (model) {
+                model.setParameterValueByName(param, blend.value);
+            }
+        });
+    }
     
     // Process animation queue
     const nextAnimation = this.emotionSync.dequeueAnimation();

@@ -1,0 +1,122 @@
+{
+  "emotionMappings": {
+    "happy": {
+      "parameters": [
+        { "param": "ParamMouthForm", "value": 1.0, "blendMode": "replace" },
+        { "param": "ParamCheek", "value": 0.5, "blendMode": "replace" },
+        { "param": "ParamEyeLSmile", "value": 0.8, "blendMode": "replace" },
+        { "param": "ParamEyeRSmile", "value": 0.8, "blendMode": "replace" }
+      ],
+      "intensity": 0.8,
+      "duration": 2000,
+      "fadeSpeed": 1.0
+    },
+    "sad": {
+      "parameters": [
+        { "param": "ParamSad", "value": 1.0, "blendMode": "replace" },
+        { "param": "ParamTear", "value": 0.8, "blendMode": "replace" },
+        { "param": "ParamTearRDrop", "value": 0.6, "blendMode": "replace" },
+        { "param": "ParamTearLDrop", "value": 0.6, "blendMode": "replace" },
+        { "param": "ParamMouthForm", "value": -0.5, "blendMode": "replace" }
+      ],
+      "intensity": 0.9,
+      "duration": 3000,
+      "fadeSpeed": 0.8
+    },
+    "angry": {
+      "parameters": [
+        { "param": "ParamAngry", "value": 1.0, "blendMode": "replace" },
+        { "param": "ParamBrowLForm", "value": -1.0, "blendMode": "replace" },
+        { "param": "ParamBrowRForm", "value": -1.0, "blendMode": "replace" },
+        { "param": "ParamMouthForm", "value": -0.8, "blendMode": "replace" }
+      ],
+      "intensity": 0.8,
+      "duration": 2500,
+      "fadeSpeed": 1.2
+    },
+    "surprised": {
+      "parameters": [
+        { "param": "ParamEyeLOpen", "value": 1.2, "blendMode": "replace" },
+        { "param": "ParamEyeROpen", "value": 1.2, "blendMode": "replace" },
+        { "param": "ParamMouthOpenY", "value": 0.6, "blendMode": "replace" }
+      ],
+      "intensity": 0.6,
+      "duration": 1500,
+      "fadeSpeed": 1.5
+    },
+    "frenzy": {
+      "parameters": [
+        { "param": "ParamFrenzy", "value": 1.0, "blendMode": "replace" },
+        { "param": "ParamEyeLOpen", "value": 1.2, "blendMode": "replace" },
+        { "param": "ParamEyeROpen", "value": 1.2, "blendMode": "replace" }
+      ],
+      "intensity": 0.9,
+      "duration": 2000,
+      "fadeSpeed": 1.3
+    },
+    "darkAngry": {
+      "parameters": [
+        { "param": "ParamDarkAngry", "value": 1.0, "blendMode": "replace" },
+        { "param": "ParamAngry", "value": 0.6, "blendMode": "replace" },
+        { "param": "ParamRedGlow", "value": 0.4, "blendMode": "replace" },
+        { "param": "ParamDarkMask", "value": 0.3, "blendMode": "replace" }
+      ],
+      "intensity": 1.0,
+      "duration": 3000,
+      "fadeSpeed": 0.8
+    },
+    "crying": {
+      "parameters": [
+        { "param": "ParamSad", "value": 1.0, "blendMode": "replace" },
+        { "param": "ParamDarkSad", "value": 0.8, "blendMode": "replace" },
+        { "param": "ParamTear", "value": 1.0, "blendMode": "replace" },
+        { "param": "ParamTearR3", "value": 0.8, "blendMode": "replace" },
+        { "param": "ParamTearL3", "value": 0.8, "blendMode": "replace" },
+        { "param": "ParamTearRDrop", "value": 1.0, "blendMode": "replace" },
+        { "param": "ParamTearLDrop", "value": 1.0, "blendMode": "replace" },
+        { "param": "ParamTearRMove", "value": 0.5, "blendMode": "replace" },
+        { "param": "ParamTearLMove", "value": 0.5, "blendMode": "replace" }
+      ],
+      "intensity": 1.0,
+      "duration": 4000,
+      "fadeSpeed": 0.6
+    },
+    "dramatic": {
+      "parameters": [
+        { "param": "ParamDarkMask", "value": 0.8, "blendMode": "replace" },
+        { "param": "ParamRedGlow", "value": 0.6, "blendMode": "replace" },
+        { "param": "ParamRedGlowSway", "value": 0.4, "blendMode": "replace" },
+        { "param": "ParamRedGlowMove", "value": 5.0, "blendMode": "replace" }
+      ],
+      "intensity": 0.9,
+      "duration": 3500,
+      "fadeSpeed": 0.7
+    },
+    "shy": {
+      "parameters": [
+        { "param": "ParamCheek", "value": 0.9, "blendMode": "replace" },
+        { "param": "ParamEyeLOpen", "value": 0.6, "blendMode": "replace" },
+        { "param": "ParamEyeROpen", "value": 0.6, "blendMode": "replace" },
+        { "param": "ParamMouthForm", "value": 0.3, "blendMode": "replace" }
+      ],
+      "intensity": 0.7,
+      "duration": 2000,
+      "fadeSpeed": 0.9
+    },
+    "neutral": {
+      "parameters": [],
+      "intensity": 0.0,
+      "duration": 1000,
+      "fadeSpeed": 1.0
+    }
+  },
+  "emotionCombinations": {
+    "bittersweet": ["sad", "happy"],
+    "conflicted": ["angry", "sad"],
+    "overwhelmed": ["surprised", "frenzy"],
+    "euphoric": ["happy", "frenzy"],
+    "heartbroken": ["sad", "crying"],
+    "livid": ["angry", "darkAngry"],
+    "elated": ["happy", "surprised"]
+  }
+}

@@ -33,146 +33,29 @@ export class EmotionSync {
   private activeEmotions: Map<string, EmotionBlend> = new Map();
   private emotionHistory: Array<{ emotion: string; timestamp: number; intensity: number }> = [];
   private maxHistoryLength: number = 10;
+  private emotionMappings: Record<string, EmotionMapping> = {};
+  private emotionCombinations: Record<string, string[]> = {};
 
-  // Updated with confirmed working parameters from debug log
-  private EMOTION_MAPPINGS: Record<string, EmotionMapping> = {
-    happy: {
-      parameters: [
-        { param: 'ParamMouthForm', value: 1.0, blendMode: 'replace' },        // Confirmed working (index 26)
-        { param: 'ParamCheek', value: 0.5, blendMode: 'replace' },           // Confirmed working (index 78)
-        { param: 'ParamEyeLSmile', value: 0.8, blendMode: 'replace' },       // Confirmed working (index 34)
-        { param: 'ParamEyeRSmile', value: 0.8, blendMode: 'replace' }        // Mirror left eye (index 54)
-      ],
-      intensity: 0.8,
-      duration: 2000,
-      fadeSpeed: 1.0
-    },
+  constructor() {
+    this.loadEmotionConfig();
+  }
 
-    sad: {
-      parameters: [
-        { param: 'ParamSad', value: 1.0, blendMode: 'replace' },             // Parameter index 77
-        { param: 'ParamTear', value: 0.8, blendMode: 'replace' },            // Parameter index 83
-        { param: 'ParamTearRDrop', value: 0.6, blendMode: 'replace' },       // Parameter index 90
-        { param: 'ParamTearLDrop', value: 0.6, blendMode: 'replace' },       // Parameter index 91
-        { param: 'ParamMouthForm', value: -0.5, blendMode: 'replace' }       // Sad mouth shape
-      ],
-      intensity: 0.9,
-      duration: 3000,
-      fadeSpeed: 0.8
-    },
-
-    angry: {
-      parameters: [
-        { param: 'ParamAngry', value: 1.0, blendMode: 'replace' },           // Parameter index 75
-        { param: 'ParamBrowLForm', value: -1.0, blendMode: 'replace' },      // Parameter index 36 (angry brows)
-        { param: 'ParamBrowRForm', value: -1.0, blendMode: 'replace' },      // Parameter index 56
-        { param: 'ParamMouthForm', value: -0.8, blendMode: 'replace' }       // Angry mouth shape
-      ],
-      intensity: 0.8,
-      duration: 2500,
-      fadeSpeed: 1.2
-    },
-
-    surprised: {
-      parameters: [
-        { param: 'ParamEyeLOpen', value: 1.2, blendMode: 'replace' },        // Parameter index 33 (wide eyes)
-        { param: 'ParamEyeROpen', value: 1.2, blendMode: 'replace' },        // Parameter index 53
-        { param: 'ParamMouthOpenY', value: 0.6, blendMode: 'replace' }       // Parameter index 27 (open mouth)
-      ],
-      intensity: 0.6,
-      duration: 1500,
-      fadeSpeed: 1.5
-    },
-
-    frenzy: {
-      parameters: [
-        { param: 'ParamFrenzy', value: 1.0, blendMode: 'replace' },          // Parameter index 76
-        { param: 'ParamEyeLOpen', value: 1.2, blendMode: 'replace' },        // Wide eyes
-        { param: 'ParamEyeROpen', value: 1.2, blendMode: 'replace' }
-      ],
-      intensity: 0.9,
-      duration: 2000,
-      fadeSpeed: 1.3
-    },
-
-    darkAngry: {
-      parameters: [
-        { param: 'ParamDarkAngry', value: 1.0, blendMode: 'replace' },       // Parameter index 79
-        { param: 'ParamAngry', value: 0.6, blendMode: 'replace' },
-        { param: 'ParamRedGlow', value: 0.4, blendMode: 'replace' },         // Parameter index 104
-        { param: 'ParamDarkMask', value: 0.3, blendMode: 'replace' }         // Parameter index 82
-      ],
-      intensity: 1.0,
-      duration: 3000,
-      fadeSpeed: 0.8
-    },
-
-    crying: {
-      parameters: [
-        { param: 'ParamSad', value: 1.0, blendMode: 'replace' },
-        { param: 'ParamDarkSad', value: 0.8, blendMode: 'replace' },         // Parameter index 81
-        { param: 'ParamTear', value: 1.0, blendMode: 'replace' },
-        { param: 'ParamTearR3', value: 0.8, blendMode: 'replace' },          // Parameter index 84
-        { param: 'ParamTearL3', value: 0.8, blendMode: 'replace' },          // Parameter index 85
-        { param: 'ParamTearRDrop', value: 1.0, blendMode: 'replace' },
-        { param: 'ParamTearLDrop', value: 1.0, blendMode: 'replace' },
-        { param: 'ParamTearRMove', value: 0.5, blendMode: 'replace' },       // Parameter index 98
-        { param: 'ParamTearLMove', value: 0.5, blendMode: 'replace' }        // Parameter index 99
-      ],
-      intensity: 1.0,
-      duration: 4000,
-      fadeSpeed: 0.6
-    },
-
-    dramatic: {
-      parameters: [
-        { param: 'ParamDarkMask', value: 0.8, blendMode: 'replace' },
-        { param: 'ParamRedGlow', value: 0.6, blendMode: 'replace' },
-        { param: 'ParamRedGlowSway', value: 0.4, blendMode: 'replace' },     // Parameter index 106
-        { param: 'ParamRedGlowMove', value: 5.0, blendMode: 'replace' }      // Parameter index 105
-      ],
-      intensity: 0.9,
-      duration: 3500,
-      fadeSpeed: 0.7
-    },
-
-    shy: {
-      parameters: [
-        { param: 'ParamCheek', value: 0.9, blendMode: 'replace' },           // Blushing
-        { param: 'ParamEyeLOpen', value: 0.6, blendMode: 'replace' },        // Slightly closed eyes
-        { param: 'ParamEyeROpen', value: 0.6, blendMode: 'replace' },
-        { param: 'ParamMouthForm', value: 0.3, blendMode: 'replace' }        // Slight smile
-      ],
-      intensity: 0.7,
-      duration: 2000,
-      fadeSpeed: 0.9
-    },
-
-    neutral: {
-      parameters: [],
-      intensity: 0.0,
-      duration: 1000,
-      fadeSpeed: 1.0
+  private async loadEmotionConfig(): Promise<void> {
+    try {
+      const config = await fetch('./emotion-config.json').then(r => r.json());
+      this.emotionMappings = config.emotionMappings;
+      this.emotionCombinations = config.emotionCombinations;
+    } catch (error) {
+      console.error('Failed to load emotion config:', error);
     }
-  };
-
-  // Emotion combination rules
-  private readonly emotionCombinations: Record<string, string[]> = {
-    bittersweet: ['sad', 'happy'],
-    conflicted: ['angry', 'sad'],
-    overwhelmed: ['surprised', 'frenzy'],
-    euphoric: ['happy', 'frenzy'],
-    heartbroken: ['sad', 'crying'],
-    livid: ['angry', 'darkAngry'],
-    elated: ['happy', 'surprised']
-  };
+  }
 
   public getEmotionForModel(emotionResult: EmotionResult): EmotionBlend[] | null {
     if (emotionResult.confidence < 0.3) {
       return null;
     }
 
-    const mapping = this.EMOTION_MAPPINGS[emotionResult.emotion];
+    const mapping = this.emotionMappings[emotionResult.emotion];
     if (!mapping) {
       // Try to find combination
       const combination = this.emotionCombinations[emotionResult.emotion];
@@ -202,7 +85,7 @@ export class EmotionSync {
     const weight = 1.0 / emotionNames.length;
 
     for (const emotionName of emotionNames) {
-      const mapping = this.EMOTION_MAPPINGS[emotionName];
+      const mapping = this.emotionMappings[emotionName];
       if (mapping) {
         const adjustedIntensity = intensity * weight * mapping.intensity;
         
@@ -243,16 +126,23 @@ export class EmotionSync {
         this.activeEmotions.set(emotion.param, emotion);
       });
       
+      // Log the initial emotion blends being set
+      console.group(`🎭 [EmotionSync] Setting emotion '${emotionResult.emotion}'`);
+      console.log(`Input - Confidence: ${emotionResult.confidence.toFixed(3)}, Intensity: ${emotionResult.intensity.toFixed(3)}`);
+      console.log(`📋 Generated ${emotions.length} blends:`, emotions.map(b => `${b.param}: ${b.value.toFixed(3)}`));
+      console.groupEnd();
+      
       // Clear existing emotion timeout
       if (this.emotionTimeout) {
         clearTimeout(this.emotionTimeout);
       }
       
       // Set timeout to reset emotion
-      const mapping = this.EMOTION_MAPPINGS[emotionResult.emotion];
+      const mapping = this.emotionMappings[emotionResult.emotion];
       if (mapping) {
         this.emotionTimeout = setTimeout(() => {
           this.resetToNeutral();
+          console.log(`[EmotionSync] Emotion '${emotionResult.emotion}' duration ended. Resetting to neutral.`);
         }, mapping.duration);
       }
     }
@@ -276,11 +166,17 @@ export class EmotionSync {
   public fadeEmotions(deltaTime: number = 16.67): Map<string, EmotionBlend> {
     const fadedEmotions = new Map<string, EmotionBlend>();
     
+    // Added logging at the beginning of fadeEmotions
+    if (this.activeEmotions.size > 0) {
+        console.log(`🌊 [EmotionSync] Fading ${this.activeEmotions.size} active emotions (dt: ${deltaTime.toFixed(2)}ms)`);
+    }
+
     for (const [param, emotion] of this.activeEmotions) {
-      const mapping = this.EMOTION_MAPPINGS[this.currentEmotion];
+      const mapping = this.emotionMappings[this.currentEmotion];
       const fadeSpeed = mapping?.fadeSpeed || 0.03;
       const fadeAmount = fadeSpeed * (deltaTime / 16.67); // Normalize to 60 FPS
       
+      const beforeFade = emotion.value; // Capture value before calculation
       const newValue = Math.max(0, emotion.value - fadeAmount);
       
       if (newValue > 0.01) {
@@ -289,13 +185,24 @@ export class EmotionSync {
           value: newValue
         });
       }
+
+      // Added logging inside the loop for individual parameter changes
+      if (beforeFade !== newValue) {
+          console.log(`   🔄 ${param}: ${beforeFade.toFixed(3)} → ${newValue.toFixed(3)}`);
+      }
     }
     
     this.activeEmotions = fadedEmotions;
     
+    // Log faded emotions if there are any active
+    if (fadedEmotions.size > 0) {
+      console.log(`[EmotionSync] Fading emotions. Active:`, Array.from(fadedEmotions.entries()).map(([param, blend]) => `${param}: ${blend.value.toFixed(2)}`));
+    }
+    
     // Auto-reset to neutral if no emotions remain
     if (fadedEmotions.size === 0 && this.currentEmotion !== 'neutral') {
       this.resetToNeutral();
+      console.log(`[EmotionSync] All emotions faded. Resetting to neutral.`);
     }
     
     return fadedEmotions;
@@ -364,7 +271,7 @@ export class EmotionSync {
     this.currentEmotion = 'neutral';
     this.activeEmotions.clear();
     
-    const neutralMapping = this.EMOTION_MAPPINGS.neutral;
+    const neutralMapping = this.emotionMappings.neutral;
     if (neutralMapping.parameters.length > 0) {
       this.activeEmotions.set(neutralMapping.parameters[0].param, {
         param: neutralMapping.parameters[0].param,

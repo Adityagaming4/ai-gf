@@ -71,83 +71,13 @@ enum LoadStep {
   CompleteSetup
 }
 
-// Emotion system interfaces and types
-interface EmotionState {
-  intensity: number;
-  targetIntensity: number;
-  fadeSpeed: number;
-  duration?: number;
-  startTime?: number;
-}
-
-interface EmotionMapping {
-  paramName: string;
-  minValue: number;
-  maxValue: number;
-  defaultValue: number;
-}
-
-// Emotion definitions based on Lisette model parameters
-const EMOTION_MAPPINGS: { [key: string]: EmotionMapping[] } = {
-  happy: [
-    { paramName: 'ParamMouthForm', minValue: 0.5, maxValue: 1.0, defaultValue: 0 },
-    { paramName: 'ParamEyeLSmile', minValue: 0.3, maxValue: 1.0, defaultValue: 0 },
-    { paramName: 'ParamEyeRSmile', minValue: 0.3, maxValue: 1.0, defaultValue: 0 },
-    { paramName: 'ParamCheek', minValue: 0.2, maxValue: 0.8, defaultValue: 0 }
-  ],
-  sad: [
-    { paramName: 'ParamSad', minValue: 0.5, maxValue: 1.0, defaultValue: 0 },
-    { paramName: 'ParamBrowLY', minValue: -0.5, maxValue: -1.0, defaultValue: 0 },
-    { paramName: 'ParamBrowRY', minValue: -0.5, maxValue: -1.0, defaultValue: 0 },
-    { paramName: 'ParamTear', minValue: 0.3, maxValue: 1.0, defaultValue: 0 },
-    { paramName: 'ParamMouthForm', minValue: -0.5, maxValue: -1.0, defaultValue: 0 }
-  ],
-  angry: [
-    { paramName: 'ParamAngry', minValue: 0.5, maxValue: 1.0, defaultValue: 0 },
-    { paramName: 'ParamBrowLForm', minValue: 0.5, maxValue: 1.0, defaultValue: 0 },
-    { paramName: 'ParamBrowRForm', minValue: 0.5, maxValue: 1.0, defaultValue: 0 },
-    { paramName: 'ParamMouthForm', minValue: -0.3, maxValue: -0.8, defaultValue: 0 }
-  ],
-  surprised: [
-    { paramName: 'ParamEyeLOpen', minValue: 1.2, maxValue: 1.5, defaultValue: 1 },
-    { paramName: 'ParamEyeROpen', minValue: 1.2, maxValue: 1.5, defaultValue: 1 },
-    { paramName: 'ParamMouthOpenY', minValue: 0.5, maxValue: 1.0, defaultValue: 0 },
-    { paramName: 'ParamBrowLY', minValue: 0.3, maxValue: 0.8, defaultValue: 0 },
-    { paramName: 'ParamBrowRY', minValue: 0.3, maxValue: 0.8, defaultValue: 0 }
-  ],
-  neutral: [
-    { paramName: 'ParamMouthForm', minValue: 0, maxValue: 0, defaultValue: 0 },
-    { paramName: 'ParamEyeLSmile', minValue: 0, maxValue: 0, defaultValue: 0 },
-    { paramName: 'ParamEyeRSmile', minValue: 0, maxValue: 0, defaultValue: 0 }
-  ],
-  excited: [
-    { paramName: 'ParamFrenzy', minValue: 0.3, maxValue: 0.8, defaultValue: 0 },
-    { paramName: 'ParamEyeLOpen', minValue: 1.1, maxValue: 1.3, defaultValue: 1 },
-    { paramName: 'ParamEyeROpen', minValue: 1.1, maxValue: 1.3, defaultValue: 1 },
-    { paramName: 'ParamMouthForm', minValue: 0.3, maxValue: 0.7, defaultValue: 0 }
-  ]
-};
-
 /**
  * ユーザーが実際に使用するモデルの実装クラス<br>
  * モデル生成、機能コンポーネント生成、更新処理とレンダリングの呼び出しを行う。
  */
 export class LAppModel extends CubismUserModel {
-  // Enhanced emotion properties
-  private _emotionStates: Map<string, EmotionState> = new Map();
-  private _currentEmotion: string = 'neutral';
-  private _emotionBlendMode: 'replace' | 'additive' = 'replace';
-  private _globalEmotionIntensity: number = 1.0;
-  private _emotionParameterIds: Map<string, CubismIdHandle> = new Map();
-  private _activeEmotions: Map<string, number> = new Map();
-
   // Lip sync
   private _externalLipSyncValue: number = 0;
-
-  // Emotion transition settings
-  private _defaultFadeSpeed: number = 0.05;
-  private _fastFadeSpeed: number = 0.15;
-  private _slowFadeSpeed: number = 0.02;
 
   /**
    * Set external lip sync value
@@ -156,108 +86,86 @@ export class LAppModel extends CubismUserModel {
     this._externalLipSyncValue = value;
   }
 
-  /**
-   * Set a single emotion with intensity
-   */
-  // Enhanced setEmotion method with better debugging
-  public setEmotion(param: string, value: number): void {
-    console.log(`setEmotion called: ${param} = ${value}`);
-    
-    // Clamp value to reasonable range
-    const clampedValue = Math.max(-2, Math.min(2, value));
-    if (clampedValue !== value) {
-      console.log(`Clamped ${param} from ${value} to ${clampedValue}`);
-    }
-    
-    this.setParameterValueByName(param, clampedValue);
-    this._activeEmotions.set(param, clampedValue);
+  private resolveParameterId(parameterHandle: any): string {
+    return parameterHandle?.s || 
+           parameterHandle?._str || 
+           parameterHandle?._string || 
+           parameterHandle?._id || 
+           'UNKNOWN';
   }
 
-  /**
-   * Set multiple emotions simultaneously
-   */
-  public setEmotions(emotions: Map<string, number>): void {
-    emotions.forEach((intensity, emotion) => {
-      this.setEmotion(emotion, intensity);
-    });
-  }
-
-  /**
-   * Transition to a new emotion smoothly
-   */
-  public transitionToEmotion(emotion: string, intensity: number = 1.0, fadeSpeed?: number): void {
-    // Fade out current emotions
-    this._emotionStates.forEach((state, currentEmotion) => {
-      if (currentEmotion !== emotion && state.targetIntensity > 0) {
-        state.targetIntensity = 0;
-        state.fadeSpeed = fadeSpeed || this._fastFadeSpeed;
+  // Helper to find similar parameter names
+  private findSimilarParameterNames(searchName: string): string[] {
+      const similar: string[] = [];
+      const paramCount = this._model.getParameterCount();
+      
+      for (let i = 0; i < paramCount; i++) {
+          const paramId = this._model.getParameterId(i);
+          const name = this.resolveParameterId(paramId);
+          
+          if (name.toLowerCase().includes(searchName.toLowerCase()) || 
+              searchName.toLowerCase().includes(name.toLowerCase())) {
+              similar.push(name);
+          }
       }
-    });
-
-    // Fade in new emotion
-    this.setEmotion(emotion, intensity);
-  }
-
-  /**
-   * Clear all emotions and return to neutral
-   */
-  public clearEmotions(fadeSpeed?: number): void {
-    this._emotionStates.forEach((state) => {
-      state.targetIntensity = 0;
-      state.fadeSpeed = fadeSpeed || this._defaultFadeSpeed;
-    });
-    this._currentEmotion = 'neutral';
-  }
-
-  /**
-   * Get current emotion state
-   */
-  public getCurrentEmotion(): string {
-    return this._currentEmotion;
-  }
-
-  /**
-   * Get emotion intensity
-   */
-  public getEmotionIntensity(emotion: string): number {
-    return this._emotionStates.get(emotion)?.intensity || 0;
-  }
-
-  /**
-   * Set global emotion intensity multiplier
-   */
-  public setGlobalEmotionIntensity(intensity: number): void {
-    this._globalEmotionIntensity = Math.max(0, Math.min(1, intensity));
+      
+      return similar;
   }
 
   public getParameterIndex(parameterName: string): number {
-  // Try to find parameter by name using the correct structure
-  for (let i = 0; i < this._model.getParameterCount(); i++) {
-    const paramId = this._model.getParameterId(i);
-    // Access the real parameter name via _id.s
-    if ((paramId as any)._id && (paramId as any)._id.s === parameterName) {
-      return i;
+    const paramId = CubismFramework.getIdManager().getId(parameterName);
+    const index = this._model.getParameterIndex(paramId);
+    
+    if (index === -1) {
+      console.warn(`Parameter not found: ${parameterName}`);
     }
+    
+    return index;
   }
-  
-  // If not found, try using ID manager as fallback
-  const paramId = CubismFramework.getIdManager().getId(parameterName);
-  const index = this._model.getParameterIndex(paramId);
-  
-  if (index === -1) {
-    console.warn(`Parameter not found: ${parameterName}`);
-  }
-  
-  return index;
-}
 
-  public setParameterValueByName(parameterName: string, value: number): void {
+  public setParameterValueByName(parameterName: string, value: number): boolean {
+    console.group(`🎯 [LAppModel] Setting Parameter: ${parameterName}`);
+    
     const index = this.getParameterIndex(parameterName);
     if (index >= 0) {
-      console.log(`Setting ${parameterName} (index ${index}) to ${value}`);
-      this._model.setParameterValueByIndex(index, value);
+        // Get current value before setting
+        const oldValue = this._model.getParameterValueByIndex(index);
+        
+        // Get parameter range
+        const minValue = this._model.getParameterMinimumValue(index);
+        const maxValue = this._model.getParameterMaximumValue(index);
+        
+        // Clamp value to valid range
+        const clampedValue = Math.max(minValue, Math.min(maxValue, value));
+        
+        // Set the parameter
+        this._model.setParameterValueByIndex(index, clampedValue);
+        
+        // Get new value to confirm
+        const newValue = this._model.getParameterValueByIndex(index);
+        
+        console.log(`📊 Parameter Details:`);
+        console.log(`   Index: ${index}`);
+        console.log(`   Range: ${minValue.toFixed(2)} → ${maxValue.toFixed(2)}`);
+        console.log(`   Requested: ${value.toFixed(3)}`);
+        console.log(`   Clamped: ${clampedValue.toFixed(3)}`);
+        console.log(`   Old Value: ${oldValue.toFixed(3)}`);
+        console.log(`   New Value: ${newValue.toFixed(3)}`);
+        console.log(`   Changed: ${Math.abs(oldValue - newValue) > 0.001 ? '✅ YES' : '❌ NO'}`);
+        
+        console.groupEnd();
+        return true;
     } else {
-      console.warn(`Cannot set parameter: ${parameterName} - not found`);
+        console.error(`❌ Parameter "${parameterName}" not found (index: ${index})`);
+        
+        // Show similar parameter names for debugging
+        const similar = this.findSimilarParameterNames(parameterName);
+        if (similar.length > 0) {
+            console.log(`🔍 Similar parameters found:`, similar);
+        }
+        
+        console.groupEnd();
+        return false;
     }
   }
 
@@ -274,150 +182,12 @@ export class LAppModel extends CubismUserModel {
     this._model.setParameterValueByIndex(index, value);
   }
 
+  public setEmotion(parameterName: string, value: number): void {
+    this.setParameterValueByName(parameterName, value);
+  }
+
   public getParameterValueByIndex(index: number): number {
     return this._model.getParameterValueByIndex(index);
-  }
-
-  /**
-   * Set emotion blend mode
-   */
-  public setEmotionBlendMode(mode: 'replace' | 'additive'): void {
-    this._emotionBlendMode = mode;
-  }
-
-  /**
-   * Initialize emotion parameter IDs
-   */
-  private initializeEmotionParameters(): void {
-    // Get all unique parameter names from emotion mappings
-    const allParams = new Set<string>();
-    Object.values(EMOTION_MAPPINGS).forEach(mappings => {
-      mappings.forEach(mapping => allParams.add(mapping.paramName));
-    });
-
-    // Create ID handles for all emotion parameters
-    allParams.forEach(paramName => {
-      const id = CubismFramework.getIdManager().getId(paramName);
-      this._emotionParameterIds.set(paramName, id);
-    });
-
-    if (this._debugMode) {
-      LAppPal.printMessage(`[EMOTION] Initialized ${allParams.size} emotion parameters`);
-    }
-  }
-
-  /**
-   * Update emotion system
-   */
-  private updateEmotions(deltaTimeSeconds: number): void {
-    if (this._emotionStates.size === 0) return;
-
-    const currentTime = performance.now() / 1000;
-    const emotionsToRemove: string[] = [];
-
-    // Update emotion states
-    this._emotionStates.forEach((state, emotion) => {
-      // Check duration
-      if (state.duration && state.startTime && (currentTime - state.startTime) >= state.duration) {
-        state.targetIntensity = 0;
-      }
-
-      // Update intensity towards target
-      const diff = state.targetIntensity - state.intensity;
-      if (Math.abs(diff) > 0.001) {
-        state.intensity += diff * state.fadeSpeed;
-        
-        // Clamp to valid range
-        state.intensity = Math.max(0, Math.min(1, state.intensity));
-      } else {
-        state.intensity = state.targetIntensity;
-      }
-
-      // Mark for removal if faded out
-      if (state.intensity <= 0.001 && state.targetIntensity <= 0) {
-        emotionsToRemove.push(emotion);
-      }
-    });
-
-    // Remove faded emotions
-    emotionsToRemove.forEach(emotion => {
-      this._emotionStates.delete(emotion);
-    });
-
-    // Apply emotions to model parameters
-    this.applyEmotionsToModel();
-  }
-
-  /**
-   * Apply current emotion states to model parameters
-   */
-  private applyEmotionsToModel(): void {
-    // Reset parameters to defaults first if using replace mode
-    if (this._emotionBlendMode === 'replace') {
-      this.resetEmotionParameters();
-    }
-
-    // Apply each active emotion
-    this._emotionStates.forEach((state, emotion) => {
-      if (state.intensity > 0.001) {
-        this.applyEmotionToModel(emotion, state.intensity);
-      }
-    });
-  }
-
-  /**
-   * Reset emotion parameters to their default values
-   */
-  private resetEmotionParameters(): void {
-    const resetParams = new Set<string>();
-    
-    // Collect all parameters that need resetting
-    Object.values(EMOTION_MAPPINGS).forEach(mappings => {
-      mappings.forEach(mapping => resetParams.add(mapping.paramName));
-    });
-
-    // Reset each parameter to its default value
-    resetParams.forEach(paramName => {
-      const id = this._emotionParameterIds.get(paramName);
-      if (id) {
-        // Find the default value from any emotion mapping
-        let defaultValue = 0;
-        Object.values(EMOTION_MAPPINGS).forEach(mappings => {
-          const mapping = mappings.find(m => m.paramName === paramName);
-          if (mapping) {
-            defaultValue = mapping.defaultValue;
-          }
-        });
-        this._model.setParameterValueById(id, defaultValue);
-      }
-    });
-  }
-
-  /**
-   * Apply a specific emotion to the model
-   */
-  private applyEmotionToModel(emotion: string, intensity: number): void {
-    const mappings = EMOTION_MAPPINGS[emotion];
-    if (!mappings) return;
-
-    const effectiveIntensity = intensity * this._globalEmotionIntensity;
-
-    mappings.forEach(mapping => {
-      const id = this._emotionParameterIds.get(mapping.paramName);
-      if (!id) return;
-
-      // Calculate target value based on intensity
-      const range = mapping.maxValue - mapping.minValue;
-      let targetValue = mapping.minValue + (range * effectiveIntensity);
-      
-      // Apply the value
-      if (this._emotionBlendMode === 'additive') {
-        const currentValue = this._model.getParameterValueById(id);
-        this._model.setParameterValueById(id, currentValue + targetValue);
-      } else {
-        this._model.setParameterValueById(id, targetValue);
-      }
-    });
   }
 
   /**
@@ -472,9 +242,6 @@ export class LAppModel extends CubismUserModel {
         .then(arrayBuffer => {
           this.loadModel(arrayBuffer, this._mocConsistency);
           this._state = LoadStep.LoadExpression;
-
-          // Initialize emotion system after model is loaded
-          this.initializeEmotionParameters();
 
           // callback
           loadCubismExpression();
@@ -810,9 +577,6 @@ export class LAppModel extends CubismUserModel {
     if (this._pose) {
       this._pose.updateParameters(this._model, deltaTimeSeconds);
     }
-
-    // Update emotion system
-    this.updateEmotions(deltaTimeSeconds);
 
     this._model.update();
   }
@@ -1203,61 +967,7 @@ export class LAppModel extends CubismUserModel {
   
   for (let i = 0; i < parameterCount; i++) {
     const paramId = this._model.getParameterId(i);
-    let paramName = `Unknown_${i}`;
-    
-    try {
-      if (paramId) {
-        // Method 1: Try accessing the 's' property with type casting
-        if ((paramId as any).s && typeof (paramId as any).s === 'string') {
-          paramName = (paramId as any).s;
-        }
-        // Method 2: Try accessing _str property
-        else if ((paramId as any)._str && typeof (paramId as any)._str === 'string') {
-          paramName = (paramId as any)._str;
-        }
-        // Method 3: Try accessing _string property
-        else if ((paramId as any)._string && typeof (paramId as any)._string === 'string') {
-          paramName = (paramId as any)._string;
-        }
-        // Method 4: Try accessing id property
-        else if ((paramId as any).id && typeof (paramId as any).id === 'string') {
-          paramName = (paramId as any).id;
-        }
-        // Method 5: Try JSON stringify to see the object structure
-        else {
-          try {
-            const jsonStr = JSON.stringify(paramId);
-            console.log(`Parameter ${i} object structure:`, jsonStr);
-            
-            const parsed = JSON.parse(jsonStr);
-            if (parsed.s) paramName = parsed.s;
-            else if (parsed._str) paramName = parsed._str;
-            else if (parsed._string) paramName = parsed._string;
-            else if (parsed.id) paramName = parsed.id;
-          } catch (jsonError) {
-            console.log(`Parameter ${i} cannot be JSON stringified`);
-          }
-        }
-        
-        // Method 6: Try Object.keys to see available properties
-        if (paramName === `Unknown_${i}`) {
-          const keys = Object.keys(paramId);
-          console.log(`Parameter ${i} available keys:`, keys);
-          
-          for (const key of keys) {
-            const value = (paramId as any)[key];
-            if (typeof value === 'string' && value.length > 0) {
-              paramName = value;
-              console.log(`Found parameter name via key '${key}': ${paramName}`);
-              break;
-            }
-          }
-        }
-      }
-    } catch (error) {
-      console.log(`Error extracting parameter ${i} name:`, error);
-      paramName = `Error_${i}`;
-    }
+    const paramName = this.resolveParameterId(paramId);
     
     const currentValue = this._model.getParameterValueByIndex(i);
     const minValue = this._model.getParameterMinimumValue(i);

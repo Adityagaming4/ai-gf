@@ -538,6 +538,9 @@ export class LAppView {
       await this._voiceSynth.speakText(aiResponse);
       this.updateVoiceStatus('Voice Ready');
 
+      // Process emotions from AI response
+      this._subdelegate.getLive2DManager().processTextEmotion(aiResponse);
+
     } catch (error) {
       this.removeLoadingMessage();
       this.addMessageToChat(
