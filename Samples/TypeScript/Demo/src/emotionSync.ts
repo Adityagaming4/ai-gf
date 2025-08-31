@@ -1,11 +1,15 @@
 import { EmotionResult } from './emotionAnalyzer';
 
+export interface EmotionParameter {
+  param: string;
+  value: number;
+  blendMode: 'replace' | 'additive' | 'multiply';
+}
+
 export interface EmotionMapping {
-  primary: { param: string; value: number };
-  secondary?: { param: string; value: number };
-  tertiary?: { param: string; value: number };
-  duration: number;
+  parameters: EmotionParameter[];
   intensity: number;
+  duration: number;
   fadeSpeed?: number;
 }
 
@@ -30,304 +34,125 @@ export class EmotionSync {
   private emotionHistory: Array<{ emotion: string; timestamp: number; intensity: number }> = [];
   private maxHistoryLength: number = 10;
 
-  // Comprehensive emotion mappings utilizing ALL available Lisette parameters
-  private readonly emotionMappings: Record<string, EmotionMapping> = {
-    // Basic positive emotions
+  // Updated with confirmed working parameters from debug log
+  private EMOTION_MAPPINGS: Record<string, EmotionMapping> = {
     happy: {
-      primary: { param: 'ParamMouthForm', value: 1.0 }, // Smile
-      secondary: { param: 'ParamEyeLSmile', value: 0.8 }, // Smiling left eye
-      tertiary: { param: 'ParamEyeRSmile', value: 0.8 }, // Smiling right eye
-      duration: 3000,
-      intensity: 1.0,
-      fadeSpeed: 0.03
-    },
-    
-    joyful: {
-      primary: { param: 'ParamCheek', value: 1.0 }, // Blush
-      secondary: { param: 'ParamMouthForm', value: 0.9 }, // Big smile
-      tertiary: { param: 'ParamEyeLSmile', value: 1.0 }, // Very happy eyes
-      duration: 4000,
-      intensity: 1.2,
-      fadeSpeed: 0.02
-    },
-
-    excited: {
-      primary: { param: 'ParamFrenzy', value: 0.8 }, // Energetic
-      secondary: { param: 'ParamEyeLOpen', value: 1.3 }, // Wide eyes
-      tertiary: { param: 'ParamEyeROpen', value: 1.3 }, // Wide eyes
-      duration: 3500,
-      intensity: 1.1,
-      fadeSpeed: 0.04
-    },
-
-    cheerful: {
-      primary: { param: 'ParamMouthForm', value: 0.7 },
-      secondary: { param: 'ParamCheek', value: 0.6 },
-      tertiary: { param: 'ParamBrowLY', value: 0.3 }, // Raised eyebrows
-      duration: 3000,
-      intensity: 0.9,
-      fadeSpeed: 0.03
-    },
-
-    // Negative emotions
-    sad: {
-      primary: { param: 'ParamSad', value: 1.0 },
-      secondary: { param: 'ParamBrowLY', value: -0.8 }, // Lowered eyebrows
-      tertiary: { param: 'ParamBrowRY', value: -0.8 },
-      duration: 5000,
-      intensity: 1.0,
-      fadeSpeed: 0.02
-    },
-
-    melancholy: {
-      primary: { param: 'ParamSad', value: 0.7 },
-      secondary: { param: 'ParamEyeLOpen', value: 0.7 }, // Half-closed eyes
-      tertiary: { param: 'ParamEyeROpen', value: 0.7 },
-      duration: 6000,
+      parameters: [
+        { param: 'ParamMouthForm', value: 1.0, blendMode: 'replace' },        // Confirmed working (index 26)
+        { param: 'ParamCheek', value: 0.5, blendMode: 'replace' },           // Confirmed working (index 78)
+        { param: 'ParamEyeLSmile', value: 0.8, blendMode: 'replace' },       // Confirmed working (index 34)
+        { param: 'ParamEyeRSmile', value: 0.8, blendMode: 'replace' }        // Mirror left eye (index 54)
+      ],
       intensity: 0.8,
-      fadeSpeed: 0.015
+      duration: 2000,
+      fadeSpeed: 1.0
+    },
+
+    sad: {
+      parameters: [
+        { param: 'ParamSad', value: 1.0, blendMode: 'replace' },             // Parameter index 77
+        { param: 'ParamTear', value: 0.8, blendMode: 'replace' },            // Parameter index 83
+        { param: 'ParamTearRDrop', value: 0.6, blendMode: 'replace' },       // Parameter index 90
+        { param: 'ParamTearLDrop', value: 0.6, blendMode: 'replace' },       // Parameter index 91
+        { param: 'ParamMouthForm', value: -0.5, blendMode: 'replace' }       // Sad mouth shape
+      ],
+      intensity: 0.9,
+      duration: 3000,
+      fadeSpeed: 0.8
+    },
+
+    angry: {
+      parameters: [
+        { param: 'ParamAngry', value: 1.0, blendMode: 'replace' },           // Parameter index 75
+        { param: 'ParamBrowLForm', value: -1.0, blendMode: 'replace' },      // Parameter index 36 (angry brows)
+        { param: 'ParamBrowRForm', value: -1.0, blendMode: 'replace' },      // Parameter index 56
+        { param: 'ParamMouthForm', value: -0.8, blendMode: 'replace' }       // Angry mouth shape
+      ],
+      intensity: 0.8,
+      duration: 2500,
+      fadeSpeed: 1.2
+    },
+
+    surprised: {
+      parameters: [
+        { param: 'ParamEyeLOpen', value: 1.2, blendMode: 'replace' },        // Parameter index 33 (wide eyes)
+        { param: 'ParamEyeROpen', value: 1.2, blendMode: 'replace' },        // Parameter index 53
+        { param: 'ParamMouthOpenY', value: 0.6, blendMode: 'replace' }       // Parameter index 27 (open mouth)
+      ],
+      intensity: 0.6,
+      duration: 1500,
+      fadeSpeed: 1.5
+    },
+
+    frenzy: {
+      parameters: [
+        { param: 'ParamFrenzy', value: 1.0, blendMode: 'replace' },          // Parameter index 76
+        { param: 'ParamEyeLOpen', value: 1.2, blendMode: 'replace' },        // Wide eyes
+        { param: 'ParamEyeROpen', value: 1.2, blendMode: 'replace' }
+      ],
+      intensity: 0.9,
+      duration: 2000,
+      fadeSpeed: 1.3
+    },
+
+    darkAngry: {
+      parameters: [
+        { param: 'ParamDarkAngry', value: 1.0, blendMode: 'replace' },       // Parameter index 79
+        { param: 'ParamAngry', value: 0.6, blendMode: 'replace' },
+        { param: 'ParamRedGlow', value: 0.4, blendMode: 'replace' },         // Parameter index 104
+        { param: 'ParamDarkMask', value: 0.3, blendMode: 'replace' }         // Parameter index 82
+      ],
+      intensity: 1.0,
+      duration: 3000,
+      fadeSpeed: 0.8
     },
 
     crying: {
-      primary: { param: 'ParamTear', value: 1.0 },
-      secondary: { param: 'ParamSad', value: 0.8 },
-      tertiary: { param: 'ParamTearRDrop', value: 1.0 }, // Tears falling
-      duration: 8000,
-      intensity: 1.2,
-      fadeSpeed: 0.01
-    },
-
-    weeping: {
-      primary: { param: 'ParamTearL3', value: 1.0 },
-      secondary: { param: 'ParamTearR3', value: 1.0 },
-      tertiary: { param: 'ParamDarkSad', value: 0.6 },
-      duration: 10000,
-      intensity: 1.5,
-      fadeSpeed: 0.008
-    },
-
-    // Anger spectrum
-    angry: {
-      primary: { param: 'ParamAngry', value: 1.0 },
-      secondary: { param: 'ParamBrowLForm', value: 1.0 }, // Angry eyebrows
-      tertiary: { param: 'ParamBrowRForm', value: 1.0 },
-      duration: 4000,
-      intensity: 1.1,
-      fadeSpeed: 0.04
-    },
-
-    furious: {
-      primary: { param: 'ParamDarkAngry', value: 1.0 },
-      secondary: { param: 'ParamRedGlow', value: 0.8 }, // Red aura
-      tertiary: { param: 'ParamAngry', value: 0.7 },
-      duration: 6000,
-      intensity: 1.4,
-      fadeSpeed: 0.025
-    },
-
-    irritated: {
-      primary: { param: 'ParamAngry', value: 0.6 },
-      secondary: { param: 'ParamBrowLForm', value: 0.5 },
-      tertiary: { param: 'ParamMouthForm', value: -0.3 }, // Slight frown
-      duration: 3000,
-      intensity: 0.8,
-      fadeSpeed: 0.05
-    },
-
-    rage: {
-      primary: { param: 'ParamDarkAngry', value: 1.0 },
-      secondary: { param: 'ParamRedGlow', value: 1.0 },
-      tertiary: { param: 'ParamRedHighlight', value: 0.8 },
-      duration: 8000,
-      intensity: 1.6,
-      fadeSpeed: 0.02
-    },
-
-    // Surprise spectrum
-    surprised: {
-      primary: { param: 'ParamEyeLOpen', value: 1.4 },
-      secondary: { param: 'ParamEyeROpen', value: 1.4 },
-      tertiary: { param: 'ParamMouthOpenY', value: 0.6 },
-      duration: 2500,
+      parameters: [
+        { param: 'ParamSad', value: 1.0, blendMode: 'replace' },
+        { param: 'ParamDarkSad', value: 0.8, blendMode: 'replace' },         // Parameter index 81
+        { param: 'ParamTear', value: 1.0, blendMode: 'replace' },
+        { param: 'ParamTearR3', value: 0.8, blendMode: 'replace' },          // Parameter index 84
+        { param: 'ParamTearL3', value: 0.8, blendMode: 'replace' },          // Parameter index 85
+        { param: 'ParamTearRDrop', value: 1.0, blendMode: 'replace' },
+        { param: 'ParamTearLDrop', value: 1.0, blendMode: 'replace' },
+        { param: 'ParamTearRMove', value: 0.5, blendMode: 'replace' },       // Parameter index 98
+        { param: 'ParamTearLMove', value: 0.5, blendMode: 'replace' }        // Parameter index 99
+      ],
       intensity: 1.0,
-      fadeSpeed: 0.06
-    },
-
-    shocked: {
-      primary: { param: 'ParamEyeLOpen', value: 1.6 },
-      secondary: { param: 'ParamEyeROpen', value: 1.6 },
-      tertiary: { param: 'ParamBrowLY', value: 0.8 },
       duration: 4000,
-      intensity: 1.3,
-      fadeSpeed: 0.04
-    },
-
-    amazed: {
-      primary: { param: 'ParamEyeLOpen', value: 1.3 },
-      secondary: { param: 'ParamEyeROpen', value: 1.3 },
-      tertiary: { param: 'ParamMouthForm', value: 0.4 }, // Slight smile
-      duration: 3500,
-      intensity: 1.1,
-      fadeSpeed: 0.035
-    },
-
-    // Fear spectrum
-    scared: {
-      primary: { param: 'ParamEyeLOpen', value: 1.2 },
-      secondary: { param: 'ParamEyeROpen', value: 1.2 },
-      tertiary: { param: 'ParamSad', value: 0.4 },
-      duration: 5000,
-      intensity: 1.0,
-      fadeSpeed: 0.03
-    },
-
-    terrified: {
-      primary: { param: 'ParamEyeLOpen', value: 1.5 },
-      secondary: { param: 'ParamEyeROpen', value: 1.5 },
-      tertiary: { param: 'ParamTear', value: 0.6 },
-      duration: 7000,
-      intensity: 1.4,
-      fadeSpeed: 0.02
-    },
-
-    // Complex emotional states
-    embarrassed: {
-      primary: { param: 'ParamCheek', value: 0.9 },
-      secondary: { param: 'ParamEyeLOpen', value: 0.8 }, // Shy eyes
-      tertiary: { param: 'ParamEyeROpen', value: 0.8 },
-      duration: 4000,
-      intensity: 0.9,
-      fadeSpeed: 0.025
-    },
-
-    shy: {
-      primary: { param: 'ParamCheek', value: 0.6 },
-      secondary: { param: 'ParamEyeLOpen', value: 0.7 },
-      tertiary: { param: 'ParamEyeROpen', value: 0.7 },
-      duration: 5000,
-      intensity: 0.7,
-      fadeSpeed: 0.02
-    },
-
-    confused: {
-      primary: { param: 'ParamBrowLForm', value: 0.4 },
-      secondary: { param: 'ParamBrowRForm', value: -0.4 }, // Asymmetric brows
-      tertiary: { param: 'ParamMouthForm', value: -0.2 },
-      duration: 3500,
-      intensity: 0.8,
-      fadeSpeed: 0.04
-    },
-
-    contemplative: {
-      primary: { param: 'ParamEyeLOpen', value: 0.8 },
-      secondary: { param: 'ParamEyeROpen', value: 0.8 },
-      tertiary: { param: 'ParamBrowLY', value: -0.2 },
-      duration: 6000,
-      intensity: 0.6,
-      fadeSpeed: 0.015
-    },
-
-    // Dark/Intense emotions
-    despair: {
-      primary: { param: 'ParamDarkSad', value: 1.0 },
-      secondary: { param: 'ParamTearL4', value: 1.0 },
-      tertiary: { param: 'ParamTearR4', value: 1.0 },
-      duration: 12000,
-      intensity: 1.8,
-      fadeSpeed: 0.005
-    },
-
-    anguish: {
-      primary: { param: 'ParamDarkSad', value: 0.9 },
-      secondary: { param: 'ParamDarkAngry', value: 0.4 },
-      tertiary: { param: 'ParamTear', value: 0.8 },
-      duration: 10000,
-      intensity: 1.6,
-      fadeSpeed: 0.008
-    },
-
-    manic: {
-      primary: { param: 'ParamDarkFrenzy', value: 1.0 },
-      secondary: { param: 'ParamRedGlow', value: 0.9 },
-      tertiary: { param: 'ParamEyeLOpen', value: 1.4 },
-      duration: 7000,
-      intensity: 1.7,
-      fadeSpeed: 0.03
-    },
-
-    // Special states
-    mysterious: {
-      primary: { param: 'ParamDarkMask', value: 1.0 },
-      secondary: { param: 'ParamEyeLOpen', value: 0.9 },
-      tertiary: { param: 'ParamEyeROpen', value: 0.9 },
-      duration: 8000,
-      intensity: 1.2,
-      fadeSpeed: 0.015
+      fadeSpeed: 0.6
     },
 
     dramatic: {
-      primary: { param: 'ParamRedGlow', value: 1.0 },
-      secondary: { param: 'ParamRedHighlight', value: 0.7 },
-      tertiary: { param: 'ParamAngry', value: 0.3 },
-      duration: 5000,
-      intensity: 1.3,
-      fadeSpeed: 0.025
-    },
-
-    intense: {
-      primary: { param: 'ParamRedHighlight', value: 1.0 },
-      secondary: { param: 'ParamEyeLOpen', value: 1.2 },
-      tertiary: { param: 'ParamEyeROpen', value: 1.2 },
-      duration: 4000,
-      intensity: 1.4,
-      fadeSpeed: 0.035
-    },
-
-    // Playful emotions
-    mischievous: {
-      primary: { param: 'ParamEyeLSmile', value: 0.8 },
-      secondary: { param: 'ParamMouthForm', value: 0.6 },
-      tertiary: { param: 'ParamBrowLForm', value: 0.3 },
-      duration: 3000,
+      parameters: [
+        { param: 'ParamDarkMask', value: 0.8, blendMode: 'replace' },
+        { param: 'ParamRedGlow', value: 0.6, blendMode: 'replace' },
+        { param: 'ParamRedGlowSway', value: 0.4, blendMode: 'replace' },     // Parameter index 106
+        { param: 'ParamRedGlowMove', value: 5.0, blendMode: 'replace' }      // Parameter index 105
+      ],
       intensity: 0.9,
-      fadeSpeed: 0.04
-    },
-
-    playful: {
-      primary: { param: 'ParamMouthForm', value: 0.8 },
-      secondary: { param: 'ParamEyeLSmile', value: 0.7 },
-      tertiary: { param: 'ParamEyeRSmile', value: 0.7 },
       duration: 3500,
-      intensity: 1.0,
-      fadeSpeed: 0.035
+      fadeSpeed: 0.7
     },
 
-    // Neutral and calm states
+    shy: {
+      parameters: [
+        { param: 'ParamCheek', value: 0.9, blendMode: 'replace' },           // Blushing
+        { param: 'ParamEyeLOpen', value: 0.6, blendMode: 'replace' },        // Slightly closed eyes
+        { param: 'ParamEyeROpen', value: 0.6, blendMode: 'replace' },
+        { param: 'ParamMouthForm', value: 0.3, blendMode: 'replace' }        // Slight smile
+      ],
+      intensity: 0.7,
+      duration: 2000,
+      fadeSpeed: 0.9
+    },
+
     neutral: {
-      primary: { param: 'ParamMouthForm', value: 0.0 },
-      secondary: { param: 'ParamEyeLOpen', value: 1.0 },
-      tertiary: { param: 'ParamEyeROpen', value: 1.0 },
-      duration: 1000,
+      parameters: [],
       intensity: 0.0,
-      fadeSpeed: 0.05
-    },
-
-    calm: {
-      primary: { param: 'ParamEyeLOpen', value: 0.9 },
-      secondary: { param: 'ParamEyeROpen', value: 0.9 },
-      tertiary: { param: 'ParamMouthForm', value: 0.1 },
-      duration: 8000,
-      intensity: 0.5,
-      fadeSpeed: 0.01
-    },
-
-    serene: {
-      primary: { param: 'ParamEyeLOpen', value: 0.8 },
-      secondary: { param: 'ParamEyeROpen', value: 0.8 },
-      tertiary: { param: 'ParamMouthForm', value: 0.2 },
-      duration: 10000,
-      intensity: 0.6,
-      fadeSpeed: 0.008
+      duration: 1000,
+      fadeSpeed: 1.0
     }
   };
 
@@ -335,11 +160,11 @@ export class EmotionSync {
   private readonly emotionCombinations: Record<string, string[]> = {
     bittersweet: ['sad', 'happy'],
     conflicted: ['angry', 'sad'],
-    overwhelmed: ['surprised', 'scared'],
-    euphoric: ['joyful', 'excited'],
-    heartbroken: ['despair', 'crying'],
-    livid: ['furious', 'intense'],
-    elated: ['joyful', 'amazed']
+    overwhelmed: ['surprised', 'frenzy'],
+    euphoric: ['happy', 'frenzy'],
+    heartbroken: ['sad', 'crying'],
+    livid: ['angry', 'darkAngry'],
+    elated: ['happy', 'surprised']
   };
 
   public getEmotionForModel(emotionResult: EmotionResult): EmotionBlend[] | null {
@@ -347,7 +172,7 @@ export class EmotionSync {
       return null;
     }
 
-    const mapping = this.emotionMappings[emotionResult.emotion];
+    const mapping = this.EMOTION_MAPPINGS[emotionResult.emotion];
     if (!mapping) {
       // Try to find combination
       const combination = this.emotionCombinations[emotionResult.emotion];
@@ -360,30 +185,14 @@ export class EmotionSync {
     const intensityMultiplier = emotionResult.intensity * mapping.intensity;
     const blends: EmotionBlend[] = [];
 
-    // Primary emotion
-    blends.push({
-      param: mapping.primary.param,
-      value: mapping.primary.value * intensityMultiplier,
-      blendMode: 'replace'
+    mapping.parameters.forEach((param, index) => {
+      const intensityScale = index === 0 ? 1.0 : (index === 1 ? 0.8 : 0.6);
+      blends.push({
+        param: param.param,
+        value: param.value * intensityMultiplier * intensityScale,
+        blendMode: param.blendMode
+      });
     });
-
-    // Secondary emotion
-    if (mapping.secondary) {
-      blends.push({
-        param: mapping.secondary.param,
-        value: mapping.secondary.value * intensityMultiplier * 0.8,
-        blendMode: 'additive'
-      });
-    }
-
-    // Tertiary emotion
-    if (mapping.tertiary) {
-      blends.push({
-        param: mapping.tertiary.param,
-        value: mapping.tertiary.value * intensityMultiplier * 0.6,
-        blendMode: 'additive'
-      });
-    }
 
     return blends;
   }
@@ -393,23 +202,18 @@ export class EmotionSync {
     const weight = 1.0 / emotionNames.length;
 
     for (const emotionName of emotionNames) {
-      const mapping = this.emotionMappings[emotionName];
+      const mapping = this.EMOTION_MAPPINGS[emotionName];
       if (mapping) {
         const adjustedIntensity = intensity * weight * mapping.intensity;
         
-        blends.push({
-          param: mapping.primary.param,
-          value: mapping.primary.value * adjustedIntensity,
-          blendMode: 'additive'
-        });
-
-        if (mapping.secondary) {
+        mapping.parameters.forEach((param, index) => {
+          const intensityScale = index === 0 ? 1.0 : 0.7;
           blends.push({
-            param: mapping.secondary.param,
-            value: mapping.secondary.value * adjustedIntensity * 0.7,
+            param: param.param,
+            value: param.value * adjustedIntensity * intensityScale,
             blendMode: 'additive'
           });
-        }
+        });
       }
     }
 
@@ -445,7 +249,7 @@ export class EmotionSync {
       }
       
       // Set timeout to reset emotion
-      const mapping = this.emotionMappings[emotionResult.emotion];
+      const mapping = this.EMOTION_MAPPINGS[emotionResult.emotion];
       if (mapping) {
         this.emotionTimeout = setTimeout(() => {
           this.resetToNeutral();
@@ -473,7 +277,7 @@ export class EmotionSync {
     const fadedEmotions = new Map<string, EmotionBlend>();
     
     for (const [param, emotion] of this.activeEmotions) {
-      const mapping = this.emotionMappings[this.currentEmotion];
+      const mapping = this.EMOTION_MAPPINGS[this.currentEmotion];
       const fadeSpeed = mapping?.fadeSpeed || 0.03;
       const fadeAmount = fadeSpeed * (deltaTime / 16.67); // Normalize to 60 FPS
       
@@ -560,13 +364,14 @@ export class EmotionSync {
     this.currentEmotion = 'neutral';
     this.activeEmotions.clear();
     
-    // Set neutral expression
-    const neutralMapping = this.emotionMappings.neutral;
-    this.activeEmotions.set(neutralMapping.primary.param, {
-      param: neutralMapping.primary.param,
-      value: neutralMapping.primary.value,
-      blendMode: 'replace'
-    });
+    const neutralMapping = this.EMOTION_MAPPINGS.neutral;
+    if (neutralMapping.parameters.length > 0) {
+      this.activeEmotions.set(neutralMapping.parameters[0].param, {
+        param: neutralMapping.parameters[0].param,
+        value: neutralMapping.parameters[0].value,
+        blendMode: neutralMapping.parameters[0].blendMode
+      });
+    }
   }
 
   // Utility method to check emotion compatibility

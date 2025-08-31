@@ -195,7 +195,7 @@ export class LAppModel extends CubismUserModel {
     });
 
     // Fade in new emotion
-    this.setEmotion(emotion, intensity, undefined, fadeSpeed);
+    this.setEmotion(emotion, intensity);
   }
 
   /**
@@ -231,24 +231,25 @@ export class LAppModel extends CubismUserModel {
   }
 
   public getParameterIndex(parameterName: string): number {
-    // Try to find parameter by name directly first
-    for (let i = 0; i < this._model.getParameterCount(); i++) {
-      const paramId = this._model.getParameterId(i);
-      if (paramId.getString() === parameterName) {
-        return i;
-      }
+  // Try to find parameter by name using the correct structure
+  for (let i = 0; i < this._model.getParameterCount(); i++) {
+    const paramId = this._model.getParameterId(i);
+    // Access the real parameter name via _id.s
+    if ((paramId as any)._id && (paramId as any)._id.s === parameterName) {
+      return i;
     }
-    
-    // If not found, try using ID manager as fallback
-    const paramId = CubismFramework.getIdManager().getId(parameterName);
-    const index = this._model.getParameterIndex(paramId);
-    
-    if (index === -1) {
-      console.warn(`Parameter not found: ${parameterName}`);
-    }
-    
-    return index;
   }
+  
+  // If not found, try using ID manager as fallback
+  const paramId = CubismFramework.getIdManager().getId(parameterName);
+  const index = this._model.getParameterIndex(paramId);
+  
+  if (index === -1) {
+    console.warn(`Parameter not found: ${parameterName}`);
+  }
+  
+  return index;
+}
 
   public setParameterValueByName(parameterName: string, value: number): void {
     const index = this.getParameterIndex(parameterName);
@@ -1196,21 +1197,82 @@ export class LAppModel extends CubismUserModel {
   }
 
   public debugParameters(): void {
-    console.log("=== Model Parameters Debug ===");
-    const parameterCount = this._model.getParameterCount();
-    console.log(`Total parameters: ${parameterCount}`);
+  console.log("=== Model Parameters Debug (Enhanced) ===");
+  const parameterCount = this._model.getParameterCount();
+  console.log(`Total parameters: ${parameterCount}`);
+  
+  for (let i = 0; i < parameterCount; i++) {
+    const paramId = this._model.getParameterId(i);
+    let paramName = `Unknown_${i}`;
     
-    for (let i = 0; i < parameterCount; i++) {
-      const paramId = this._model.getParameterId(i);
-      const paramName = paramId.getString();
-      const currentValue = this._model.getParameterValueByIndex(i);
-      const minValue = this._model.getParameterMinimumValueByIndex(i);
-      const maxValue = this._model.getParameterMaximumValueByIndex(i);
-      
-      console.log(`[${i}] ${paramName}: ${currentValue} (range: ${minValue} to ${maxValue})`);
+    try {
+      if (paramId) {
+        // Method 1: Try accessing the 's' property with type casting
+        if ((paramId as any).s && typeof (paramId as any).s === 'string') {
+          paramName = (paramId as any).s;
+        }
+        // Method 2: Try accessing _str property
+        else if ((paramId as any)._str && typeof (paramId as any)._str === 'string') {
+          paramName = (paramId as any)._str;
+        }
+        // Method 3: Try accessing _string property
+        else if ((paramId as any)._string && typeof (paramId as any)._string === 'string') {
+          paramName = (paramId as any)._string;
+        }
+        // Method 4: Try accessing id property
+        else if ((paramId as any).id && typeof (paramId as any).id === 'string') {
+          paramName = (paramId as any).id;
+        }
+        // Method 5: Try JSON stringify to see the object structure
+        else {
+          try {
+            const jsonStr = JSON.stringify(paramId);
+            console.log(`Parameter ${i} object structure:`, jsonStr);
+            
+            const parsed = JSON.parse(jsonStr);
+            if (parsed.s) paramName = parsed.s;
+            else if (parsed._str) paramName = parsed._str;
+            else if (parsed._string) paramName = parsed._string;
+            else if (parsed.id) paramName = parsed.id;
+          } catch (jsonError) {
+            console.log(`Parameter ${i} cannot be JSON stringified`);
+          }
+        }
+        
+        // Method 6: Try Object.keys to see available properties
+        if (paramName === `Unknown_${i}`) {
+          const keys = Object.keys(paramId);
+          console.log(`Parameter ${i} available keys:`, keys);
+          
+          for (const key of keys) {
+            const value = (paramId as any)[key];
+            if (typeof value === 'string' && value.length > 0) {
+              paramName = value;
+              console.log(`Found parameter name via key '${key}': ${paramName}`);
+              break;
+            }
+          }
+        }
+      }
+    } catch (error) {
+      console.log(`Error extracting parameter ${i} name:`, error);
+      paramName = `Error_${i}`;
     }
-    console.log("=== End Debug ===");
+    
+    const currentValue = this._model.getParameterValueByIndex(i);
+    const minValue = this._model.getParameterMinimumValue(i);
+    const maxValue = this._model.getParameterMaximumValue(i);
+    
+    console.log(`[${i}] "${paramName}": ${currentValue} (range: ${minValue} to ${maxValue})`);
+    
+    // Highlight key parameters we know work
+    if (i === 26 || i === 34 || i === 78 || i === 76) {
+      console.log(`🎯 KEY PARAMETER [${i}]: "${paramName}" = ${currentValue}`);
+      console.log(`Raw paramId object for index ${i}:`, paramId);
+    }
   }
+  console.log("=== End Enhanced Debug ===");
+}
 
   private _subdelegate: LAppSubdelegate;
   _modelSetting: ICubismModelSetting;

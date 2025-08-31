@@ -7,42 +7,26 @@ export interface EmotionResult {
 
 export class EmotionAnalyzer {
   private readonly emotionKeywords = {
-    // Basic positive emotions
-    happy: ['happy', 'joy', 'joyful', 'glad', 'cheerful', 'smile', 'laugh', 'wonderful', 'amazing', 'great', 'awesome', 'fantastic', '😊', '😄', '😁'],
-    excited: ['excited', 'thrilled', 'energetic', 'pumped', 'hyped', 'enthusiastic', 'eager'],
-    overjoyed: ['overjoyed', 'ecstatic', 'elated', 'euphoric', 'blissful', 'delighted'],
+    // Match exactly with EmotionSync mappings
+    happy: ['happy', 'joy', 'joyful', 'glad', 'cheerful', 'smile', 'laugh', 'wonderful', 'amazing', 'great', 'awesome', 'fantastic', 'excited', 'thrilled', 'overjoyed', 'ecstatic', '😊', '😄', '😁'],
     
-    // Basic negative emotions
-    sad: ['sad', 'unhappy', 'down', 'blue', 'melancholy', 'disappointed', 'upset', '😢', '😞'],
+    sad: ['sad', 'unhappy', 'down', 'blue', 'melancholy', 'disappointed', 'upset', 'devastated', 'heartbroken', 'crushed', 'destroyed', 'shattered', 'broken', '😢', '😞'],
+    
     angry: ['angry', 'mad', 'annoyed', 'irritated', 'frustrated', 'pissed', '😠', '😡'],
-    confused: ['confused', 'puzzled', 'uncertain', 'unclear', 'lost', 'bewildered', '🤔', '😕'],
     
-    // Intense emotions
-    darkAngry: ['furious', 'rage', 'livid', 'enraged', 'seething', 'incensed', '🤬'],
-    darkSad: ['devastated', 'heartbroken', 'crushed', 'destroyed', 'shattered', 'broken'],
-    darkFrenzy: ['manic', 'chaotic', 'wild', 'frenzied', 'unhinged', 'crazy'],
-    
-    // Crying variations
-    crying: ['cry', 'crying', 'tears', 'weep', 'sob', '😭'],
-    weeping: ['weeping', 'bawling', 'wailing', 'tearful'],
-    sobbing: ['sobbing', 'blubbering', 'howling'],
-    
-    // Special emotional states
     surprised: ['surprised', 'shocked', 'amazed', 'stunned', 'astonished', 'wow', 'omg', '😱', '😲', '😯'],
-    embarrassed: ['embarrassed', 'shy', 'blush', 'awkward', 'nervous', 'uncomfortable', 'bashful', '😳', '😅', '🤭'],
-    dramatic: ['dramatic', 'theatrical', 'intense', 'passionate', 'powerful'],
-    mysterious: ['mysterious', 'secretive', 'enigmatic', 'hidden', 'shadowy'],
     
-    // Physical/mental states
-    sleepy: ['tired', 'sleepy', 'drowsy', 'exhausted', 'weary', 'fatigue'],
-    winking: ['wink', 'winking', 'flirty', 'playful', 'teasing'],
+    frenzy: ['excited', 'energetic', 'pumped', 'hyped', 'enthusiastic', 'eager', 'manic', 'chaotic', 'wild', 'frenzied', 'unhinged', 'crazy'],
     
-    // Extreme combinations
-    heartbroken: ['heartbroken', 'devastated by love', 'love lost', 'romantic pain'],
-    furious: ['absolutely furious', 'beyond angry', 'seeing red', 'boiling with rage'],
+    darkAngry: ['furious', 'rage', 'livid', 'enraged', 'seething', 'incensed', 'absolutely furious', 'beyond angry', 'seeing red', 'boiling with rage', '🤬'],
     
-    // Neutral
-    neutral: ['okay', 'fine', 'normal', 'regular', 'standard', 'alright', 'whatever']
+    crying: ['cry', 'crying', 'tears', 'weep', 'sob', 'weeping', 'bawling', 'wailing', 'tearful', 'sobbing', 'blubbering', 'howling', '😭'],
+    
+    dramatic: ['dramatic', 'theatrical', 'intense', 'passionate', 'powerful', 'mysterious', 'secretive', 'enigmatic', 'hidden', 'shadowy'],
+    
+    shy: ['embarrassed', 'shy', 'blush', 'awkward', 'nervous', 'uncomfortable', 'bashful', '😳', '😅', '🤭'],
+    
+    neutral: ['okay', 'fine', 'normal', 'regular', 'standard', 'alright', 'whatever', 'confused', 'puzzled', 'uncertain', 'unclear', 'lost', 'bewildered', '🤔', '😕']
   };
 
   public analyzeText(text: string): EmotionResult {

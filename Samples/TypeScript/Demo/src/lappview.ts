@@ -87,7 +87,42 @@ export class LAppView {
     // Setup chat interface
     this.setupChatInterface();
 
+    // Setup global test function after initialization
+    this.setupGlobalTestFunction();
+
     return true;
+  }
+
+  private setupGlobalTestFunction(): void {
+    // Add global test function to window
+    (window as any).testEmotion = () => {
+      console.log('Testing emotion from LAppView...');
+      const manager = this._subdelegate.getLive2DManager();
+      if (manager) {
+        manager.testBasicEmotion();
+      } else {
+        console.error('Live2D Manager not found');
+      }
+    };
+
+    // Also add individual emotion tests
+    (window as any).testHappy = () => {
+      const manager = this._subdelegate.getLive2DManager();
+      if (manager) manager.testEmotion('happy');
+    };
+
+    (window as any).testSad = () => {
+      const manager = this._subdelegate.getLive2DManager();
+      if (manager) manager.testEmotion('sad');
+    };
+
+    (window as any).testAngry = () => {
+      const manager = this._subdelegate.getLive2DManager();
+      if (manager) manager.testEmotion('angry');
+    };
+
+    console.log('✅ Global emotion test functions ready!');
+    console.log('Try: testEmotion(), testHappy(), testSad(), testAngry()');
   }
 
   /**
@@ -320,6 +355,39 @@ export class LAppView {
         console.error('❌ Test voice failed:', error);
       }
     });
+
+    // Add emotion test button listeners
+    const testButtons = {
+      'test-debug': () => this.testDebugEmotion(),
+      'test-happy': () => this.testEmotion('happy'),
+      'test-sad': () => this.testEmotion('sad'),
+      'test-angry': () => this.testEmotion('angry'),
+      'test-surprised': () => this.testEmotion('surprised'),
+      'test-dramatic': () => this.testEmotion('dramatic')
+    };
+
+    Object.entries(testButtons).forEach(([id, handler]) => {
+      const button = document.getElementById(id);
+      button?.addEventListener('click', handler);
+    });
+  }
+
+  private testDebugEmotion(): void {
+    console.log('🔍 Running emotion debug test...');
+    const manager = this._subdelegate.getLive2DManager();
+    if (manager) {
+      manager.testBasicEmotion();
+    }
+  }
+
+  private testEmotion(emotionName: string): void {
+    console.log(`🎭 Testing emotion: ${emotionName}`);
+    const manager = this._subdelegate.getLive2DManager();
+    if (manager && typeof manager.testEmotion === 'function') {
+      manager.testEmotion(emotionName as any);
+    } else {
+      console.error('Manager or testEmotion method not found');
+    }
   }
 
   private createChatUI(): void {
@@ -401,6 +469,38 @@ export class LAppView {
                         font-size: 12px;
                     ">🎤 Voice Ready</span>
                 </div>
+      <!-- Add emotion test section -->
+      <div id="emotion-tests" style="
+        margin-top: 15px;
+        padding: 10px;
+        background: #f0f8ff;
+        border-radius: 10px;
+        border: 1px solid #b0d4f1;
+      ">
+        <h4 style="margin: 0 0 10px 0; color: #4169e1; text-align: center;">
+           Emotion Tests
+        </h4>
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
+          <button id="test-debug" style="padding: 6px; background: #6c757d; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 11px;">
+            🔍 Debug
+          </button>
+          <button id="test-happy" style="padding: 6px; background: #28a745; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 11px;">
+            😊 Happy
+          </button>
+          <button id="test-sad" style="padding: 6px; background: #007bff; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 11px;">
+            😢 Sad
+          </button>
+          <button id="test-angry" style="padding: 6px; background: #dc3545; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 11px;">
+            😠 Angry
+          </button>
+          <button id="test-surprised" style="padding: 6px; background: #ffc107; color: black; border: none; border-radius: 8px; cursor: pointer; font-size: 11px;">
+            😲 Surprised
+          </button>
+          <button id="test-dramatic" style="padding: 6px; background: #6f42c1; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 11px;">
+            🎭 Dramatic
+          </button>
+        </div>
+      </div>
             </div>
         `;
 

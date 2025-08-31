@@ -1,82 +1,166 @@
 {
-	"Version": 3,
-	"FileReferences": {
-		"Moc": "Lisette.moc3",
-		"Textures": [
-			"Lisette.4096/texture_00.png",
-			"Lisette.4096/texture_01.png",
-			"Lisette.4096/texture_02.png"
-		],
-		"Physics": "Lisette.physics3.json",
-		"UserData": "Lisette.userdata3.json",
-		"DisplayInfo": "Lisette.cdi3.json"
-	},
-	"Groups": [
-		{
-			"Target": "Parameter",
-			"Name": "LipSync",
-			"Ids": ["ParamMouthOpenY", "ParamMouthForm", "Param12"]
-		},
-		{
-			"Target": "Parameter",
-			"Name": "EyeBlink",
-			"Ids": [
-				"ParamEyeLOpen",
-				"ParamEyeROpen"
-			]
-		}
-	],
+  "Version": 3,
+  "FileReferences": {
+    "Moc": "Lisette.moc3",
+    "Textures": [
+      "Lisette.4096/texture_00.png",
+      "Lisette.4096/texture_01.png",
+      "Lisette.4096/texture_02.png"
+    ],
+    "Physics": "Lisette.physics3.json",
+    "UserData": "Lisette.userdata3.json",
+    "DisplayInfo": "Lisette.cdi3.json"
+  },
+  "Groups": [
+    {
+      "Target": "Parameter",
+      "Name": "LipSync",
+      "Ids": ["ParamMouthOpenY", "ParamMouthForm", "Param12"]
+    },
+    {
+      "Target": "Parameter",
+      "Name": "EyeBlink",
+      "Ids": [
+        "ParamEyeLOpen",
+        "ParamEyeROpen"
+      ]
+    },
+    {
+      "Target": "Parameter", 
+      "Name": "Emotions",
+      "Ids": ["ParamAngry", "ParamSad", "ParamCheek", "ParamFrenzy", "ParamEyeLSmile", "ParamEyeRSmile"]
+    }
+  ],
 
   "ParameterSettings": [
-  {
-    "Folder": "",
-    "Name": "Mouth Open",
-    "Input": "LipSync",
-    "InputRangeLower": 0.0,
-    "InputRangeUpper": 1.0,
-    "OutputRangeLower": 0.0,
-    "OutputRangeUpper": 2.0999999046325685,
-    "ClampInput": false,
-    "ClampOutput": false,
-    "UseBlinking": false,
-    "UseBreathing": false,
-    "OutputLive2D": "ParamMouthOpenY",
-    "Smoothing": 0,
-    "Minimized": false
-  },
-  {
-    "Folder": "",
-    "Name": "Mouth Form",
-    "Input": "MouthSmile",
-    "InputRangeLower": 0.0,
-    "InputRangeUpper": 1.0,
-    "OutputRangeLower": -1.0,
-    "OutputRangeUpper": 1.0,
-    "ClampInput": false,
-    "ClampOutput": false,
-    "UseBlinking": false,
-    "UseBreathing": false,
-    "OutputLive2D": "ParamMouthForm",
-    "Smoothing": 0,
-    "Minimized": false
-  },
-  {
-    "Folder": "",
-    "Name": "Mouth Width",
-    "Input": "MouthX",
-    "InputRangeLower": -1.0,
-    "InputRangeUpper": 1.0,
-    "OutputRangeLower": 0.0,
-    "OutputRangeUpper": 1.0,
-    "ClampInput": false,
-    "ClampOutput": false,
-    "UseBlinking": false,
-    "UseBreathing": false,
-    "OutputLive2D": "Param12",
-    "Smoothing": 0,
-    "Minimized": false
-  }
-
+    {
+      "Folder": "",
+      "Name": "Mouth Open",
+      "Input": "LipSync",
+      "InputRangeLower": 0.0,
+      "InputRangeUpper": 1.0,
+      "OutputRangeLower": 0.0,
+      "OutputRangeUpper": 2.0999999046325685,
+      "ClampInput": false,
+      "ClampOutput": false,
+      "UseBlinking": false,
+      "UseBreathing": false,
+      "OutputLive2D": "ParamMouthOpenY",
+      "Smoothing": 0,
+      "Minimized": false
+    },
+    {
+      "Folder": "",
+      "Name": "Mouth Form",
+      "Input": "MouthSmile",
+      "InputRangeLower": 0.0,
+      "InputRangeUpper": 1.0,
+      "OutputRangeLower": -1.0,
+      "OutputRangeUpper": 1.0,
+      "ClampInput": false,
+      "ClampOutput": false,
+      "UseBlinking": false,
+      "UseBreathing": false,
+      "OutputLive2D": "ParamMouthForm",
+      "Smoothing": 0,
+      "Minimized": false
+    },
+    {
+      "Folder": "",
+      "Name": "Mouth Width",
+      "Input": "MouthX",
+      "InputRangeLower": -1.0,
+      "InputRangeUpper": 1.0,
+      "OutputRangeLower": 0.0,
+      "OutputRangeUpper": 1.0,
+      "ClampInput": false,
+      "ClampOutput": false,
+      "UseBlinking": false,
+      "UseBreathing": false,
+      "OutputLive2D": "Param12",
+      "Smoothing": 0,
+      "Minimized": false
+    },
+    {
+      "Folder": "",
+      "Name": "Happy",
+      "Input": "Happy",
+      "InputRangeLower": 0.0,
+      "InputRangeUpper": 1.0,
+      "OutputRangeLower": 0.0,
+      "OutputRangeUpper": 1.0,
+      "ClampInput": false,
+      "ClampOutput": false,
+      "UseBlinking": false,
+      "UseBreathing": false,
+      "OutputLive2D": "ParamCheek",
+      "Smoothing": 0,
+      "Minimized": false
+    },
+    {
+      "Folder": "",
+      "Name": "Angry",
+      "Input": "Angry",
+      "InputRangeLower": 0.0,
+      "InputRangeUpper": 1.0,
+      "OutputRangeLower": 0.0,
+      "OutputRangeUpper": 1.0,
+      "ClampInput": false,
+      "ClampOutput": false,
+      "UseBlinking": false,
+      "UseBreathing": false,
+      "OutputLive2D": "ParamAngry",
+      "Smoothing": 0,
+      "Minimized": false
+    },
+    {
+      "Folder": "",
+      "Name": "Sad",
+      "Input": "Sad",
+      "InputRangeLower": 0.0,
+      "InputRangeUpper": 1.0,
+      "OutputRangeLower": 0.0,
+      "OutputRangeUpper": 1.0,
+      "ClampInput": false,
+      "ClampOutput": false,
+      "UseBlinking": false,
+      "UseBreathing": false,
+      "OutputLive2D": "ParamSad",
+      "Smoothing": 0,
+      "Minimized": false
+    },
+    {
+      "Folder": "",
+      "Name": "Eye Smile Left",
+      "Input": "EyeSmileLeft",
+      "InputRangeLower": 0.0,
+      "InputRangeUpper": 1.0,
+      "OutputRangeLower": 0.0,
+      "OutputRangeUpper": 1.0,
+      "ClampInput": false,
+      "ClampOutput": false,
+      "UseBlinking": false,
+      "UseBreathing": false,
+      "OutputLive2D": "ParamEyeLSmile",
+      "Smoothing": 0,
+      "Minimized": false
+    },
+    {
+      "Folder": "",
+      "Name": "Eye Smile Right",
+      "Input": "EyeSmileRight",
+      "InputRangeLower": 0.0,
+      "InputRangeUpper": 1.0,
+      "OutputRangeLower": 0.0,
+      "OutputRangeUpper": 1.0,
+      "ClampInput": false,
+      "ClampOutput": false,
+      "UseBlinking": false,
+      "UseBreathing": false,
+      "OutputLive2D": "ParamEyeRSmile",
+      "Smoothing": 0,
+      "Minimized": false
+    }
   ],
   "Hotkeys": [],
   "HotkeySettings": {
