@@ -49,6 +49,8 @@ export const PowerImageName = 'CloseNormal.png';
 // ディレクトリ名とmodel3.jsonの名前を一致させておくこと
 export const ModelDir: string[] = [
   'IceGIrlLive2D',
+  'Lisette',
+  'camellya'
 ];
 export const ModelDirSize: number = ModelDir.length;
 

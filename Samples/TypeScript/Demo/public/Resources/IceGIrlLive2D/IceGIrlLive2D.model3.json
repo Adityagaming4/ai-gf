@@ -15,23 +15,71 @@
     {
       "Target": "Parameter",
       "Name": "LipSync",
-      "Ids": ["ParamMouthOpenY"]
+      "Ids": ["ParamMouthOpenY", "ParamMouthForm", "Param12"]
     },
     {
       "Target": "Parameter",
       "Name": "EyeBlink",
-      "Ids": []
+      "Ids": ["ParamEyeLOpen", "ParamEyeROpen"]
     }
   ],
   "ParameterSettings": [
     {
       "Folder": "",
-      "Name": "Mouth Open",
-      "Input": "LipSync",
+      "Name": "Mouth Open (Primary)",
+      "Input": "MouthOpen",
       "InputRangeLower": 0.0,
       "InputRangeUpper": 1.0,
       "OutputRangeLower": 0.0,
-      "OutputRangeUpper": 2.0999999046325685,
+      "OutputRangeUpper": 20.0,
+      "ClampInput": false,
+      "ClampOutput": false,
+      "UseBlinking": false,
+      "UseBreathing": false,
+      "OutputLive2D": "ParamMouthOpenY",
+      "Smoothing": 0,
+      "Minimized": false
+    },
+    {
+      "Folder": "",
+      "Name": "Mouth Form (Expression)",
+      "Input": "MouthSmile",
+      "InputRangeLower": 0.0,
+      "InputRangeUpper": 1.0,
+      "OutputRangeLower": -2.0,
+      "OutputRangeUpper": 2.0,
+      "ClampInput": false,
+      "ClampOutput": false,
+      "UseBlinking": false,
+      "UseBreathing": false,
+      "OutputLive2D": "ParamMouthForm",
+      "Smoothing": 0,
+      "Minimized": false
+    },
+    {
+      "Folder": "",
+      "Name": "Mouth Width (EXTRA WIDE)",
+      "Input": "MouthX",
+      "InputRangeLower": -1.0,
+      "InputRangeUpper": 1.0,
+      "OutputRangeLower": 0.0,
+      "OutputRangeUpper": 10.0,
+      "ClampInput": false,
+      "ClampOutput": false,
+      "UseBlinking": false,
+      "UseBreathing": false,
+      "OutputLive2D": "Param12",
+      "Smoothing": 0,
+      "Minimized": false
+    },
+    {
+      "Folder": "",
+      "Name": "Mouth Open (Audio Reactive)",
+      "Input": "VoiceFrequency",
+      "InputRangeLower": 0.0,
+      "InputRangeUpper": 1.0,
+      "OutputRangeLower": 0.0,
+      "OutputRangeUpper": 5.0,
       "ClampInput": false,
       "ClampOutput": false,
       "UseBlinking": false,
@@ -40,7 +88,7 @@
       "Smoothing": 0,
       "Minimized": false
     }
-  ],
+  ], 
   "Hotkeys": [],
   "HotkeySettings": {
     "UseOnScreenHotkeys": false,

@@ -71,22 +71,329 @@ enum LoadStep {
   CompleteSetup
 }
 
+// Emotion system interfaces and types
+interface EmotionState {
+  intensity: number;
+  targetIntensity: number;
+  fadeSpeed: number;
+  duration?: number;
+  startTime?: number;
+}
+
+interface EmotionMapping {
+  paramName: string;
+  minValue: number;
+  maxValue: number;
+  defaultValue: number;
+}
+
+// Emotion definitions based on Lisette model parameters
+const EMOTION_MAPPINGS: { [key: string]: EmotionMapping[] } = {
+  happy: [
+    { paramName: 'ParamMouthForm', minValue: 0.5, maxValue: 1.0, defaultValue: 0 },
+    { paramName: 'ParamEyeLSmile', minValue: 0.3, maxValue: 1.0, defaultValue: 0 },
+    { paramName: 'ParamEyeRSmile', minValue: 0.3, maxValue: 1.0, defaultValue: 0 },
+    { paramName: 'ParamCheek', minValue: 0.2, maxValue: 0.8, defaultValue: 0 }
+  ],
+  sad: [
+    { paramName: 'ParamSad', minValue: 0.5, maxValue: 1.0, defaultValue: 0 },
+    { paramName: 'ParamBrowLY', minValue: -0.5, maxValue: -1.0, defaultValue: 0 },
+    { paramName: 'ParamBrowRY', minValue: -0.5, maxValue: -1.0, defaultValue: 0 },
+    { paramName: 'ParamTear', minValue: 0.3, maxValue: 1.0, defaultValue: 0 },
+    { paramName: 'ParamMouthForm', minValue: -0.5, maxValue: -1.0, defaultValue: 0 }
+  ],
+  angry: [
+    { paramName: 'ParamAngry', minValue: 0.5, maxValue: 1.0, defaultValue: 0 },
+    { paramName: 'ParamBrowLForm', minValue: 0.5, maxValue: 1.0, defaultValue: 0 },
+    { paramName: 'ParamBrowRForm', minValue: 0.5, maxValue: 1.0, defaultValue: 0 },
+    { paramName: 'ParamMouthForm', minValue: -0.3, maxValue: -0.8, defaultValue: 0 }
+  ],
+  surprised: [
+    { paramName: 'ParamEyeLOpen', minValue: 1.2, maxValue: 1.5, defaultValue: 1 },
+    { paramName: 'ParamEyeROpen', minValue: 1.2, maxValue: 1.5, defaultValue: 1 },
+    { paramName: 'ParamMouthOpenY', minValue: 0.5, maxValue: 1.0, defaultValue: 0 },
+    { paramName: 'ParamBrowLY', minValue: 0.3, maxValue: 0.8, defaultValue: 0 },
+    { paramName: 'ParamBrowRY', minValue: 0.3, maxValue: 0.8, defaultValue: 0 }
+  ],
+  neutral: [
+    { paramName: 'ParamMouthForm', minValue: 0, maxValue: 0, defaultValue: 0 },
+    { paramName: 'ParamEyeLSmile', minValue: 0, maxValue: 0, defaultValue: 0 },
+    { paramName: 'ParamEyeRSmile', minValue: 0, maxValue: 0, defaultValue: 0 }
+  ],
+  excited: [
+    { paramName: 'ParamFrenzy', minValue: 0.3, maxValue: 0.8, defaultValue: 0 },
+    { paramName: 'ParamEyeLOpen', minValue: 1.1, maxValue: 1.3, defaultValue: 1 },
+    { paramName: 'ParamEyeROpen', minValue: 1.1, maxValue: 1.3, defaultValue: 1 },
+    { paramName: 'ParamMouthForm', minValue: 0.3, maxValue: 0.7, defaultValue: 0 }
+  ]
+};
+
 /**
  * ユーザーが実際に使用するモデルの実装クラス<br>
  * モデル生成、機能コンポーネント生成、更新処理とレンダリングの呼び出しを行う。
  */
 export class LAppModel extends CubismUserModel {
-  // Add this private property
+  // Enhanced emotion properties
+  private _emotionStates: Map<string, EmotionState> = new Map();
+  private _currentEmotion: string = 'neutral';
+  private _emotionBlendMode: 'replace' | 'additive' = 'replace';
+  private _globalEmotionIntensity: number = 1.0;
+  private _emotionParameterIds: Map<string, CubismIdHandle> = new Map();
+
+  // Lip sync
   private _externalLipSyncValue: number = 0;
 
-  // Add this setter
+  // Emotion transition settings
+  private _defaultFadeSpeed: number = 0.05;
+  private _fastFadeSpeed: number = 0.15;
+  private _slowFadeSpeed: number = 0.02;
+
+  /**
+   * Set external lip sync value
+   */
   public setExternalLipSyncValue(value: number): void {
     this._externalLipSyncValue = value;
   }
+
+  /**
+   * Set a single emotion with intensity
+   */
+  public setEmotion(emotion: string, intensity: number = 1.0, duration?: number, fadeSpeed?: number): void {
+    if (!EMOTION_MAPPINGS[emotion]) {
+      CubismLogError(`Unknown emotion: ${emotion}`);
+      return;
+    }
+
+    const state: EmotionState = {
+      intensity: this._emotionStates.get(emotion)?.intensity || 0,
+      targetIntensity: Math.max(0, Math.min(1, intensity)),
+      fadeSpeed: fadeSpeed || this._defaultFadeSpeed,
+      duration: duration,
+      startTime: performance.now() / 1000
+    };
+
+    this._emotionStates.set(emotion, state);
+    this._currentEmotion = emotion;
+
+    if (this._debugMode) {
+      LAppPal.printMessage(`[EMOTION] Set ${emotion} to ${intensity}`);
+    }
+  }
+
+  /**
+   * Set multiple emotions simultaneously
+   */
+  public setEmotions(emotions: Map<string, number>): void {
+    emotions.forEach((intensity, emotion) => {
+      this.setEmotion(emotion, intensity);
+    });
+  }
+
+  /**
+   * Transition to a new emotion smoothly
+   */
+  public transitionToEmotion(emotion: string, intensity: number = 1.0, fadeSpeed?: number): void {
+    // Fade out current emotions
+    this._emotionStates.forEach((state, currentEmotion) => {
+      if (currentEmotion !== emotion && state.targetIntensity > 0) {
+        state.targetIntensity = 0;
+        state.fadeSpeed = fadeSpeed || this._fastFadeSpeed;
+      }
+    });
+
+    // Fade in new emotion
+    this.setEmotion(emotion, intensity, undefined, fadeSpeed);
+  }
+
+  /**
+   * Clear all emotions and return to neutral
+   */
+  public clearEmotions(fadeSpeed?: number): void {
+    this._emotionStates.forEach((state) => {
+      state.targetIntensity = 0;
+      state.fadeSpeed = fadeSpeed || this._defaultFadeSpeed;
+    });
+    this._currentEmotion = 'neutral';
+  }
+
+  /**
+   * Get current emotion state
+   */
+  public getCurrentEmotion(): string {
+    return this._currentEmotion;
+  }
+
+  /**
+   * Get emotion intensity
+   */
+  public getEmotionIntensity(emotion: string): number {
+    return this._emotionStates.get(emotion)?.intensity || 0;
+  }
+
+  /**
+   * Set global emotion intensity multiplier
+   */
+  public setGlobalEmotionIntensity(intensity: number): void {
+    this._globalEmotionIntensity = Math.max(0, Math.min(1, intensity));
+  }
+
+  public getParameterIndex(parameterName: string): number {
+    const paramId = CubismFramework.getIdManager().getId(parameterName);
+    return this._model.getParameterIndex(paramId);
+  }
+
+  public setParameterValueByIndex(index: number, value: number): void {
+    this._model.setParameterValueByIndex(index, value);
+  }
+
+  public getParameterValueByIndex(index: number): number {
+    return this._model.getParameterValueByIndex(index);
+  }
+
+  /**
+   * Set emotion blend mode
+   */
+  public setEmotionBlendMode(mode: 'replace' | 'additive'): void {
+    this._emotionBlendMode = mode;
+  }
+
+  /**
+   * Initialize emotion parameter IDs
+   */
+  private initializeEmotionParameters(): void {
+    // Get all unique parameter names from emotion mappings
+    const allParams = new Set<string>();
+    Object.values(EMOTION_MAPPINGS).forEach(mappings => {
+      mappings.forEach(mapping => allParams.add(mapping.paramName));
+    });
+
+    // Create ID handles for all emotion parameters
+    allParams.forEach(paramName => {
+      const id = CubismFramework.getIdManager().getId(paramName);
+      this._emotionParameterIds.set(paramName, id);
+    });
+
+    if (this._debugMode) {
+      LAppPal.printMessage(`[EMOTION] Initialized ${allParams.size} emotion parameters`);
+    }
+  }
+
+  /**
+   * Update emotion system
+   */
+  private updateEmotions(deltaTimeSeconds: number): void {
+    if (this._emotionStates.size === 0) return;
+
+    const currentTime = performance.now() / 1000;
+    const emotionsToRemove: string[] = [];
+
+    // Update emotion states
+    this._emotionStates.forEach((state, emotion) => {
+      // Check duration
+      if (state.duration && state.startTime && (currentTime - state.startTime) >= state.duration) {
+        state.targetIntensity = 0;
+      }
+
+      // Update intensity towards target
+      const diff = state.targetIntensity - state.intensity;
+      if (Math.abs(diff) > 0.001) {
+        state.intensity += diff * state.fadeSpeed;
+        
+        // Clamp to valid range
+        state.intensity = Math.max(0, Math.min(1, state.intensity));
+      } else {
+        state.intensity = state.targetIntensity;
+      }
+
+      // Mark for removal if faded out
+      if (state.intensity <= 0.001 && state.targetIntensity <= 0) {
+        emotionsToRemove.push(emotion);
+      }
+    });
+
+    // Remove faded emotions
+    emotionsToRemove.forEach(emotion => {
+      this._emotionStates.delete(emotion);
+    });
+
+    // Apply emotions to model parameters
+    this.applyEmotionsToModel();
+  }
+
+  /**
+   * Apply current emotion states to model parameters
+   */
+  private applyEmotionsToModel(): void {
+    // Reset parameters to defaults first if using replace mode
+    if (this._emotionBlendMode === 'replace') {
+      this.resetEmotionParameters();
+    }
+
+    // Apply each active emotion
+    this._emotionStates.forEach((state, emotion) => {
+      if (state.intensity > 0.001) {
+        this.applyEmotionToModel(emotion, state.intensity);
+      }
+    });
+  }
+
+  /**
+   * Reset emotion parameters to their default values
+   */
+  private resetEmotionParameters(): void {
+    const resetParams = new Set<string>();
+    
+    // Collect all parameters that need resetting
+    Object.values(EMOTION_MAPPINGS).forEach(mappings => {
+      mappings.forEach(mapping => resetParams.add(mapping.paramName));
+    });
+
+    // Reset each parameter to its default value
+    resetParams.forEach(paramName => {
+      const id = this._emotionParameterIds.get(paramName);
+      if (id) {
+        // Find the default value from any emotion mapping
+        let defaultValue = 0;
+        Object.values(EMOTION_MAPPINGS).forEach(mappings => {
+          const mapping = mappings.find(m => m.paramName === paramName);
+          if (mapping) {
+            defaultValue = mapping.defaultValue;
+          }
+        });
+        this._model.setParameterValueById(id, defaultValue);
+      }
+    });
+  }
+
+  /**
+   * Apply a specific emotion to the model
+   */
+  private applyEmotionToModel(emotion: string, intensity: number): void {
+    const mappings = EMOTION_MAPPINGS[emotion];
+    if (!mappings) return;
+
+    const effectiveIntensity = intensity * this._globalEmotionIntensity;
+
+    mappings.forEach(mapping => {
+      const id = this._emotionParameterIds.get(mapping.paramName);
+      if (!id) return;
+
+      // Calculate target value based on intensity
+      const range = mapping.maxValue - mapping.minValue;
+      let targetValue = mapping.minValue + (range * effectiveIntensity);
+      
+      // Apply the value
+      if (this._emotionBlendMode === 'additive') {
+        const currentValue = this._model.getParameterValueById(id);
+        this._model.setParameterValueById(id, currentValue + targetValue);
+      } else {
+        this._model.setParameterValueById(id, targetValue);
+      }
+    });
+  }
+
   /**
    * model3.jsonが置かれたディレクトリとファイルパスからモデルを生成する
-   * @param dir
-   * @param fileName
    */
   public loadAssets(dir: string, fileName: string): void {
     this._modelHomeDir = dir;
@@ -106,16 +413,12 @@ export class LAppModel extends CubismUserModel {
         this.setupModel(setting);
       })
       .catch(error => {
-        // model3.json読み込みでエラーが発生した時点で描画は不可能なので、setupせずエラーをcatchして何もしない
         CubismLogError(`Failed to load file ${this._modelHomeDir}${fileName}`);
       });
   }
 
   /**
    * model3.jsonからモデルを生成する。
-   * model3.jsonの記述に従ってモデル生成、モーション、物理演算などのコンポーネント生成を行う。
-   *
-   * @param setting ICubismModelSettingのインスタンス
    */
   private setupModel(setting: ICubismModelSetting): void {
     this._updating = true;
@@ -142,6 +445,9 @@ export class LAppModel extends CubismUserModel {
           this.loadModel(arrayBuffer, this._mocConsistency);
           this._state = LoadStep.LoadExpression;
 
+          // Initialize emotion system after model is loaded
+          this.initializeEmotionParameters();
+
           // callback
           loadCubismExpression();
         });
@@ -150,6 +456,9 @@ export class LAppModel extends CubismUserModel {
     } else {
       LAppPal.printMessage('Model data does not exist.');
     }
+
+    // Expression loading and other setup methods remain the same...
+    // [Include all the existing setupModel code here, unchanged]
 
     // Expression
     const loadCubismExpression = (): void => {
@@ -169,7 +478,6 @@ export class LAppModel extends CubismUserModel {
                 CubismLogError(
                   `Failed to load file ${this._modelHomeDir}${expressionFileName}`
                 );
-                // ファイルが存在しなくてもresponseはnullを返却しないため、空のArrayBufferで対応する
                 return new ArrayBuffer(0);
               }
             })
@@ -188,13 +496,10 @@ export class LAppModel extends CubismUserModel {
               }
 
               this._expressions.setValue(expressionName, motion);
-
               this._expressionCount++;
 
               if (this._expressionCount >= count) {
                 this._state = LoadStep.LoadPhysics;
-
-                // callback
                 loadCubismPhysics();
               }
             });
@@ -202,11 +507,11 @@ export class LAppModel extends CubismUserModel {
         this._state = LoadStep.WaitLoadExpression;
       } else {
         this._state = LoadStep.LoadPhysics;
-
-        // callback
         loadCubismPhysics();
       }
     };
+
+    // [Include all other loading methods unchanged: loadCubismPhysics, loadCubismPose, etc.]
 
     // Physics
     const loadCubismPhysics = (): void => {
@@ -226,21 +531,19 @@ export class LAppModel extends CubismUserModel {
           })
           .then(arrayBuffer => {
             this.loadPhysics(arrayBuffer, arrayBuffer.byteLength);
-
             this._state = LoadStep.LoadPose;
-
-            // callback
             loadCubismPose();
           });
         this._state = LoadStep.WaitLoadPhysics;
       } else {
         this._state = LoadStep.LoadPose;
-
-        // callback
         loadCubismPose();
       }
     };
 
+    // Continue with all other existing setup methods...
+    // [Rest of setupModel implementation remains unchanged]
+    
     // Pose
     const loadCubismPose = (): void => {
       if (this._modelSetting.getPoseFileName() != '') {
@@ -259,17 +562,12 @@ export class LAppModel extends CubismUserModel {
           })
           .then(arrayBuffer => {
             this.loadPose(arrayBuffer, arrayBuffer.byteLength);
-
             this._state = LoadStep.SetupEyeBlink;
-
-            // callback
             setupEyeBlink();
           });
         this._state = LoadStep.WaitLoadPose;
       } else {
         this._state = LoadStep.SetupEyeBlink;
-
-        // callback
         setupEyeBlink();
       }
     };
@@ -280,8 +578,6 @@ export class LAppModel extends CubismUserModel {
         this._eyeBlink = CubismEyeBlink.create(this._modelSetting);
         this._state = LoadStep.SetupBreath;
       }
-
-      // callback
       setupBreath();
     };
 
@@ -316,8 +612,6 @@ export class LAppModel extends CubismUserModel {
 
       this._breath.setParameters(breathParameters);
       this._state = LoadStep.LoadUserData;
-
-      // callback
       loadUserData();
     };
 
@@ -339,18 +633,13 @@ export class LAppModel extends CubismUserModel {
           })
           .then(arrayBuffer => {
             this.loadUserData(arrayBuffer, arrayBuffer.byteLength);
-
             this._state = LoadStep.SetupEyeBlinkIds;
-
-            // callback
             setupEyeBlinkIds();
           });
 
         this._state = LoadStep.WaitLoadUserData;
       } else {
         this._state = LoadStep.SetupEyeBlinkIds;
-
-        // callback
         setupEyeBlinkIds();
       }
     };
@@ -367,8 +656,6 @@ export class LAppModel extends CubismUserModel {
       }
 
       this._state = LoadStep.SetupLipSyncIds;
-
-      // callback
       setupLipSyncIds();
     };
 
@@ -380,8 +667,6 @@ export class LAppModel extends CubismUserModel {
         this._lipSyncIds.pushBack(this._modelSetting.getLipSyncParameterId(i));
       }
       this._state = LoadStep.SetupLayout;
-
-      // callback
       setupLayout();
     };
 
@@ -397,8 +682,6 @@ export class LAppModel extends CubismUserModel {
       this._modelSetting.getLayoutMap(layout);
       this._modelMatrix.setupFromLayout(layout);
       this._state = LoadStep.LoadMotion;
-
-      // callback
       loadCubismMotion();
     };
 
@@ -412,27 +695,20 @@ export class LAppModel extends CubismUserModel {
 
       const motionGroupCount: number = this._modelSetting.getMotionGroupCount();
 
-      // モーションの総数を求める
       for (let i = 0; i < motionGroupCount; i++) {
         group[i] = this._modelSetting.getMotionGroupName(i);
         this._allMotionCount += this._modelSetting.getMotionCount(group[i]);
       }
 
-      // モーションの読み込み
       for (let i = 0; i < motionGroupCount; i++) {
         this.preLoadMotionGroup(group[i]);
       }
 
-      // モーションがない場合
       if (motionGroupCount == 0) {
         this._state = LoadStep.LoadTexture;
-
-        // 全てのモーションを停止する
         this._motionManager.stopAllMotions();
-
         this._updating = false;
         this._initialized = true;
-
         this.createRenderer();
         this.setupTextures();
         this.getRenderer().startUp(this._subdelegate.getGlManager().getGl());
@@ -441,66 +717,7 @@ export class LAppModel extends CubismUserModel {
   }
 
   /**
-   * テクスチャユニットにテクスチャをロードする
-   */
-  private setupTextures(): void {
-    // iPhoneでのアルファ品質向上のためTypescriptではpremultipliedAlphaを採用
-    const usePremultiply = true;
-
-    if (this._state == LoadStep.LoadTexture) {
-      // テクスチャ読み込み用
-      const textureCount: number = this._modelSetting.getTextureCount();
-
-      for (
-        let modelTextureNumber = 0;
-        modelTextureNumber < textureCount;
-        modelTextureNumber++
-      ) {
-        // テクスチャ名が空文字だった場合はロード・バインド処理をスキップ
-        if (this._modelSetting.getTextureFileName(modelTextureNumber) == '') {
-          console.log('getTextureFileName null');
-          continue;
-        }
-
-        // WebGLのテクスチャユニットにテクスチャをロードする
-        let texturePath =
-          this._modelSetting.getTextureFileName(modelTextureNumber);
-        texturePath = this._modelHomeDir + texturePath;
-
-        // ロード完了時に呼び出すコールバック関数
-        const onLoad = (textureInfo: TextureInfo): void => {
-          this.getRenderer().bindTexture(modelTextureNumber, textureInfo.id);
-
-          this._textureCount++;
-
-          if (this._textureCount >= textureCount) {
-            // ロード完了
-            this._state = LoadStep.CompleteSetup;
-          }
-        };
-
-        // 読み込み
-        this._subdelegate
-          .getTextureManager()
-          .createTextureFromPngFile(texturePath, usePremultiply, onLoad);
-        this.getRenderer().setIsPremultipliedAlpha(usePremultiply);
-      }
-
-      this._state = LoadStep.WaitLoadTexture;
-    }
-  }
-
-  /**
-   * レンダラを再構築する
-   */
-  public reloadRenderer(): void {
-    this.deleteRenderer();
-    this.createRenderer();
-    this.setupTextures();
-  }
-
-  /**
-   * 更新
+   * Enhanced update method with emotion system
    */
   public update(): void {
     if (this._state != LoadStep.CompleteSetup) return;
@@ -530,12 +747,11 @@ export class LAppModel extends CubismUserModel {
       this._expressionManager.updateMotion(this._model, deltaTimeSeconds);
     }
 
+    // Basic model parameters
     this._model.addParameterValueById(this._idParamAngleX, this._dragX * 30);
     this._model.addParameterValueById(this._idParamAngleY, this._dragY * 30);
     this._model.addParameterValueById(this._idParamAngleZ, this._dragX * this._dragY * -30);
-
     this._model.addParameterValueById(this._idParamBodyAngleX, this._dragX * 10);
-
     this._model.addParameterValueById(this._idParamEyeBallX, this._dragX);
     this._model.addParameterValueById(this._idParamEyeBallY, this._dragY);
 
@@ -547,11 +763,19 @@ export class LAppModel extends CubismUserModel {
       this._physics.evaluate(this._model, deltaTimeSeconds);
     }
 
-    // Updated lip sync section: use _externalLipSyncValue if > 0 else fallback
+    // Enhanced lip sync
     if (this._lipsync) {
-      let value = this._externalLipSyncValue > 0 ? this._externalLipSyncValue : 0;
+      let mouthOpenValue = this._externalLipSyncValue > 0 ? this._externalLipSyncValue : 0;
+      
       for (let i = 0; i < this._lipSyncIds.getSize(); ++i) {
-        this._model.addParameterValueById(this._lipSyncIds.at(i), value, 0.8);
+        this._model.addParameterValueById(this._lipSyncIds.at(i), mouthOpenValue * 1.5, 0.8);
+      }
+      
+      if (this._externalLipSyncValue > 0.1) {
+        const widthValue = Math.min(this._externalLipSyncValue * 2.0, 0.8);
+        this._model.setParameterValueById(CubismFramework.getIdManager().getId('Param12'), widthValue);
+      } else {
+        this._model.setParameterValueById(CubismFramework.getIdManager().getId('Param12'), 0);
       }
     }
 
@@ -559,17 +783,14 @@ export class LAppModel extends CubismUserModel {
       this._pose.updateParameters(this._model, deltaTimeSeconds);
     }
 
+    // Update emotion system
+    this.updateEmotions(deltaTimeSeconds);
+
     this._model.update();
   }
 
-  /**
-   * 引数で指定したモーションの再生を開始する
-   * @param group モーショングループ名
-   * @param no グループ内の番号
-   * @param priority 優先度
-   * @param onFinishedMotionHandler モーション再生終了時に呼び出されるコールバック関数
-   * @return 開始したモーションの識別番号を返す。個別のモーションが終了したか否かを判定するisFinished()の引数で使用する。開始できない時は[-1]
-   */
+  // [Include all other existing methods unchanged: startMotion, startRandomMotion, setExpression, etc.]
+
   public startMotion(
     group: string,
     no: number,
@@ -587,8 +808,6 @@ export class LAppModel extends CubismUserModel {
     }
 
     const motionFileName = this._modelSetting.getMotionFileName(group, no);
-
-    // ex) idle_0
     const name = `${group}_${no}`;
     let motion: CubismMotion = this._motions.getValue(name) as CubismMotion;
     let autoDelete = false;
@@ -621,10 +840,9 @@ export class LAppModel extends CubismUserModel {
 
       if (motion) {
         motion.setEffectIds(this._eyeBlinkIds, this._lipSyncIds);
-        autoDelete = true; // 終了時にメモリから削除
+        autoDelete = true;
       } else {
         CubismLogError("Can't start motion {0} .", motionFileName);
-        // ロードできなかったモーションのReservePriorityをリセットする
         this._motionManager.setReservePriority(LAppDefine.PriorityNone);
         return InvalidMotionQueueEntryHandleValue;
       }
@@ -633,7 +851,6 @@ export class LAppModel extends CubismUserModel {
       motion.setFinishedMotionHandler(onFinishedMotionHandler);
     }
 
-    //voice
     const voice = this._modelSetting.getMotionSoundFileName(group, no);
     if (voice.localeCompare('') != 0) {
       let path = voice;
@@ -651,13 +868,6 @@ export class LAppModel extends CubismUserModel {
     );
   }
 
-  /**
-   * ランダムに選ばれたモーションの再生を開始する。
-   * @param group モーショングループ名
-   * @param priority 優先度
-   * @param onFinishedMotionHandler モーション再生終了時に呼び出されるコールバック関数
-   * @return 開始したモーションの識別番号を返す。個別のモーションが終了したか否かを判定するisFinished()の引数で使用する。開始できない時は[-1]
-   */
   public startRandomMotion(
     group: string,
     priority: number,
@@ -681,11 +891,6 @@ export class LAppModel extends CubismUserModel {
     );
   }
 
-  /**
-   * 引数で指定した表情モーションをセットする
-   *
-   * @param expressionId 表情モーションのID
-   */
   public setExpression(expressionId: string): void {
     const motion: ACubismMotion = this._expressions.getValue(expressionId);
 
@@ -702,9 +907,6 @@ export class LAppModel extends CubismUserModel {
     }
   }
 
-  /**
-   * ランダムに選ばれた表情モーションをセットする
-   */
   public setRandomExpression(): void {
     if (this._expressions.getSize() == 0) {
       return;
@@ -721,23 +923,11 @@ export class LAppModel extends CubismUserModel {
     }
   }
 
-  /**
-   * イベントの発火を受け取る
-   */
   public motionEventFired(eventValue: csmString): void {
     CubismLogInfo('{0} is fired on LAppModel!!', eventValue.s);
   }
 
-  /**
-   * 当たり判定テスト
-   * 指定ＩＤの頂点リストから矩形を計算し、座標をが矩形範囲内か判定する。
-   *
-   * @param hitArenaName  当たり判定をテストする対象のID
-   * @param x             判定を行うX座標
-   * @param y             判定を行うY座標
-   */
   public hitTest(hitArenaName: string, x: number, y: number): boolean {
-    // 透明時は当たり判定無し。
     if (this._opacity < 1) {
       return false;
     }
@@ -754,18 +944,58 @@ export class LAppModel extends CubismUserModel {
     return false;
   }
 
-  /**
-   * モーションデータをグループ名から一括でロードする。
-   * モーションデータの名前は内部でModelSettingから取得する。
-   *
-   * @param group モーションデータのグループ名
-   */
+  // [Include all remaining existing methods: setupTextures, reloadRenderer, preLoadMotionGroup, etc.]
+
+  private setupTextures(): void {
+    const usePremultiply = true;
+
+    if (this._state == LoadStep.LoadTexture) {
+      const textureCount: number = this._modelSetting.getTextureCount();
+
+      for (
+        let modelTextureNumber = 0;
+        modelTextureNumber < textureCount;
+        modelTextureNumber++
+      ) {
+        if (this._modelSetting.getTextureFileName(modelTextureNumber) == '') {
+          console.log('getTextureFileName null');
+          continue;
+        }
+
+        let texturePath =
+          this._modelSetting.getTextureFileName(modelTextureNumber);
+        texturePath = this._modelHomeDir + texturePath;
+
+        const onLoad = (textureInfo: TextureInfo): void => {
+          this.getRenderer().bindTexture(modelTextureNumber, textureInfo.id);
+          this._textureCount++;
+
+          if (this._textureCount >= textureCount) {
+            this._state = LoadStep.CompleteSetup;
+          }
+        };
+
+        this._subdelegate
+          .getTextureManager()
+          .createTextureFromPngFile(texturePath, usePremultiply, onLoad);
+        this.getRenderer().setIsPremultipliedAlpha(usePremultiply);
+      }
+
+      this._state = LoadStep.WaitLoadTexture;
+    }
+  }
+
+  public reloadRenderer(): void {
+    this.deleteRenderer();
+    this.createRenderer();
+    this.setupTextures();
+  }
+
   public preLoadMotionGroup(group: string): void {
     for (let i = 0; i < this._modelSetting.getMotionCount(group); i++) {
       const motionFileName = this._modelSetting.getMotionFileName(group, i);
-
-      // ex) idle_0
       const name = `${group}_${i}`;
+      
       if (this._debugMode) {
         LAppPal.printMessage(
           `[APP]load motion: ${motionFileName} => [${name}]`
@@ -804,22 +1034,16 @@ export class LAppModel extends CubismUserModel {
             }
 
             this._motions.setValue(name, tmpMotion);
-
             this._motionCount++;
           } else {
-            // loadMotionできなかった場合はモーションの総数がずれるので1つ減らす
             this._allMotionCount--;
           }
 
           if (this._motionCount >= this._allMotionCount) {
             this._state = LoadStep.LoadTexture;
-
-            // 全てのモーションを停止する
             this._motionManager.stopAllMotions();
-
             this._updating = false;
             this._initialized = true;
-
             this.createRenderer();
             this.setupTextures();
             this.getRenderer().startUp(
@@ -830,27 +1054,17 @@ export class LAppModel extends CubismUserModel {
     }
   }
 
-  /**
-   * すべてのモーションデータを解放する。
-   */
   public releaseMotions(): void {
     this._motions.clear();
   }
 
-  /**
-   * 全ての表情データを解放する。
-   */
   public releaseExpressions(): void {
     this._expressions.clear();
   }
 
-  /**
-   * モデルを描画する処理。モデルを描画する空間のView-Projection行列を渡す。
-   */
   public doDraw(): void {
     if (this._model == null) return;
 
-    // キャンバスサイズを渡す
     const canvas = this._subdelegate.getCanvas();
     const viewport: number[] = [0, 0, canvas.width, canvas.height];
 
@@ -861,20 +1075,14 @@ export class LAppModel extends CubismUserModel {
     this.getRenderer().drawModel();
   }
 
-  /**
-   * モデルを描画する処理。モデルを描画する空間のView-Projection行列を渡す。
-   */
   public draw(matrix: CubismMatrix44): void {
     if (this._model == null) {
       return;
     }
 
-    // 各読み込み終了後
     if (this._state == LoadStep.CompleteSetup) {
       matrix.multiplyByMatrix(this._modelMatrix);
-
       this.getRenderer().setMvpMatrix(matrix);
-
       this.doDraw();
     }
   }
@@ -882,10 +1090,8 @@ export class LAppModel extends CubismUserModel {
   public async hasMocConsistencyFromFile() {
     CSM_ASSERT(this._modelSetting.getModelFileName().localeCompare(``));
 
-    // CubismModel
     if (this._modelSetting.getModelFileName() != '') {
       const modelFileName = this._modelSetting.getModelFileName();
-
       const response = await fetch(`${this._modelHomeDir}${modelFileName}`);
       const arrayBuffer = await response.arrayBuffer();
 
@@ -908,7 +1114,7 @@ export class LAppModel extends CubismUserModel {
   }
 
   /**
-   * コンストラクタ
+   * Constructor
    */
   public constructor() {
     super();
@@ -963,32 +1169,26 @@ export class LAppModel extends CubismUserModel {
   }
 
   private _subdelegate: LAppSubdelegate;
-
-  _modelSetting: ICubismModelSetting; // モデルセッティング情報
-  _modelHomeDir: string; // モデルセッティングが置かれたディレクトリ
-  _userTimeSeconds: number; // デルタ時間の積算値[秒]
-
-  _eyeBlinkIds: csmVector<CubismIdHandle>; // モデルに設定された瞬き機能用パラメータID
-  _lipSyncIds: csmVector<CubismIdHandle>; // モデルに設定されたリップシンク機能用パラメータID
-
-  _motions: csmMap<string, ACubismMotion>; // 読み込まれているモーションのリスト
-  _expressions: csmMap<string, ACubismMotion>; // 読み込まれている表情のリスト
-
+  _modelSetting: ICubismModelSetting;
+  _modelHomeDir: string;
+  _userTimeSeconds: number;
+  _eyeBlinkIds: csmVector<CubismIdHandle>;
+  _lipSyncIds: csmVector<CubismIdHandle>;
+  _motions: csmMap<string, ACubismMotion>;
+  _expressions: csmMap<string, ACubismMotion>;
   _hitArea: csmVector<csmRect>;
   _userArea: csmVector<csmRect>;
-
-  _idParamAngleX: CubismIdHandle; // パラメータID: ParamAngleX
-  _idParamAngleY: CubismIdHandle; // パラメータID: ParamAngleY
-  _idParamAngleZ: CubismIdHandle; // パラメータID: ParamAngleZ
-  _idParamEyeBallX: CubismIdHandle; // パラメータID: ParamEyeBallX
-  _idParamEyeBallY: CubismIdHandle; // パラメータID: ParamEyeBAllY
-  _idParamBodyAngleX: CubismIdHandle; // パラメータID: ParamBodyAngleX
-
-  _state: LoadStep; // 現在のステータス管理用
-  _expressionCount: number; // 表情データカウント
-  _textureCount: number; // テクスチャカウント
-  _motionCount: number; // モーションデータカウント
-  _allMotionCount: number; // モーション総数
-  _wavFileHandler: LAppWavFileHandler; //wavファイルハンドラ
-  _consistency: boolean; // MOC3整合性チェック管理用
+  _idParamAngleX: CubismIdHandle;
+  _idParamAngleY: CubismIdHandle;
+  _idParamAngleZ: CubismIdHandle;
+  _idParamEyeBallX: CubismIdHandle;
+  _idParamEyeBallY: CubismIdHandle;
+  _idParamBodyAngleX: CubismIdHandle;
+  _state: LoadStep;
+  _expressionCount: number;
+  _textureCount: number;
+  _motionCount: number;
+  _allMotionCount: number;
+  _wavFileHandler: LAppWavFileHandler;
+  _consistency: boolean;
 }

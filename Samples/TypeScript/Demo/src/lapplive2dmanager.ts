@@ -2,7 +2,7 @@
  * Copyright(c) Live2D Inc. All rights reserved.
  *
  * Use of this source code is governed by the Live2D Open Software license
- * that can be found at https://www.live2d.com/eula/live2d-open-software-license-agreement_en.html.
+ * that can be found at [https://www.live2d.com/eula/live2d-open-software-license-agreement_en.html](https://www.live2d.com/eula/live2d-open-software-license-agreement_en.html).
  */
 
 import { CubismMatrix44 } from '@framework/math/cubismmatrix44';
@@ -15,11 +15,17 @@ import { LAppPal } from './lapppal';
 import { LAppSubdelegate } from './lappsubdelegate';
 import { currentLipSyncAnalyzer } from './voice-synthesis';
 
+import { EmotionAnalyzer, EmotionResult } from './emotionAnalyzer';
+import { EmotionSync, EmotionBlend } from './emotionSync';
+
 /**
  * サンプルアプリケーションにおいてCubismModelを管理するクラス
  * モデル生成と破棄、タップイベントの処理、モデル切り替えを行う。
  */
 export class LAppLive2DManager {
+  private emotionAnalyzer: EmotionAnalyzer;
+  private emotionSync: EmotionSync;
+
   /**
    * 現在のシーンで保持しているすべてのモデルを解放する
    */
@@ -78,10 +84,13 @@ export class LAppLive2DManager {
    * モデルの更新処理及び描画処理を行う
    */
   public onUpdate(): void {
+    const deltaTimeSeconds: number = LAppPal.getDeltaTime();
     const { width, height } = this._subdelegate.getCanvas();
     const projection = new CubismMatrix44();
     const model = this._models.at(0);
+
     if (!model) return;
+
     if (model.getModel()) {
       if (model.getModel().getCanvasWidth() > 1.0 && width < height) {
         model.getModelMatrix().setWidth(2.0);
@@ -89,19 +98,145 @@ export class LAppLive2DManager {
       } else {
         projection.scale(height / width, 1.0);
       }
+
       if (this._viewMatrix != null) {
         projection.multiplyByMatrix(this._viewMatrix);
       }
     }
-    // Set volume from lip sync analyzer to model (or zero if none)
+
+    // Enhanced lip sync with WIDE mouth support
     if (currentLipSyncAnalyzer) {
       const volume = currentLipSyncAnalyzer.getVolume();
-      model.setExternalLipSyncValue(volume);
+      const width = currentLipSyncAnalyzer.getMouthWidth(); // Use the new method
+      
+      // Use the higher of volume or width for maximum mouth opening
+      const maxValue = Math.max(volume, width);
+      model.setExternalLipSyncValue(maxValue);
     } else {
       model.setExternalLipSyncValue(0);
     }
+
+    // Update emotions each frame
+    this.updateEmotions(deltaTimeSeconds);
+
     model.update();
     model.draw(projection);
+  }
+
+  // Updated method to handle the new EmotionBlend array structure
+  public setModelEmotion(text: string): void {
+    const emotionResult = this.emotionAnalyzer.analyzeText(text);
+    const emotionBlends = this.emotionSync.setEmotion(emotionResult);
+    
+    if (emotionBlends && this._models.getSize() > 0) {
+      const model = this._models.at(0);
+      
+      if (model) {
+        emotionBlends.forEach(blend => {
+          this.applyEmotionBlend(model, blend);
+        });
+      }
+    }
+  }
+
+  private applyEmotionBlend(model: LAppModel, blend: EmotionBlend): void {
+    switch (blend.blendMode) {
+      case 'replace':
+        model.setParameterValueByIndex(
+          model.getParameterIndex(blend.param), 
+          blend.value
+        );
+        break;
+        
+      case 'additive':
+        const currentValue = model.getParameterValueByIndex(
+          model.getParameterIndex(blend.param)
+        );
+        model.setParameterValueByIndex(
+          model.getParameterIndex(blend.param), 
+          currentValue + blend.value
+        );
+        break;
+        
+      case 'multiply':
+        const currentValue2 = model.getParameterValueByIndex(
+          model.getParameterIndex(blend.param)
+        );
+        model.setParameterValueByIndex(
+          model.getParameterIndex(blend.param), 
+          currentValue2 * blend.value
+        );
+        break;
+    }
+  }
+
+  // Method to get current active emotions (returns Map<string, EmotionBlend>)
+  public getActiveEmotions(): Map<string, EmotionBlend> {
+    return this.emotionSync.getActiveEmotions();
+  }
+
+  // Method to get simple emotion values for UI display
+  public getActiveEmotionValues(): Map<string, number> {
+    const activeEmotions = this.emotionSync.getActiveEmotions();
+    const emotionValues = new Map<string, number>();
+    
+    for (const [param, blend] of activeEmotions) {
+      emotionValues.set(param, blend.value);
+    }
+    
+    return emotionValues;
+  }
+
+  // Updated test emotions with proper typing
+  private readonly testEmotions: Record<string, EmotionResult> = {
+    happy: { emotion: 'happy', confidence: 0.9, intensity: 0.8 },
+    sad: { emotion: 'sad', confidence: 0.9, intensity: 0.7 },
+    angry: { emotion: 'angry', confidence: 0.9, intensity: 0.9 },
+    surprised: { emotion: 'surprised', confidence: 0.8, intensity: 0.6 },
+    darkAngry: { emotion: 'darkAngry', confidence: 0.9, intensity: 1.0 },
+    crying: { emotion: 'crying', confidence: 0.8, intensity: 0.9 },
+    dramatic: { emotion: 'dramatic', confidence: 0.7, intensity: 0.8 }
+  };
+
+  public testEmotion(emotionName: keyof typeof this.testEmotions): void {
+    const emotionResult = this.testEmotions[emotionName];
+    if (emotionResult) {
+      const emotionBlends = this.emotionSync.setEmotion(emotionResult);
+      
+      if (emotionBlends && this._models.getSize() > 0) {
+        const model = this._models.at(0);
+        
+        if (model) {
+          emotionBlends.forEach(blend => {
+            this.applyEmotionBlend(model, blend);
+          });
+        }
+      }
+    }
+  }
+
+  // Method to update emotions each frame
+  public updateEmotions(deltaTime: number): void {
+    // Fade emotions over time
+    this.emotionSync.fadeEmotions(deltaTime);
+    
+    // Process animation queue
+    const nextAnimation = this.emotionSync.dequeueAnimation();
+    if (nextAnimation && this._models.getSize() > 0) {
+      const model = this._models.at(0);
+      if (model) {
+        // Apply animation trigger
+        model.setParameterValueByIndex(
+          model.getParameterIndex(nextAnimation.param),
+          nextAnimation.value
+        );
+      }
+    }
+  }
+
+  // Method to clear all emotions
+  public clearEmotions(): void {
+    this.emotionSync.clearAllEmotions();
   }
 
   /**
@@ -162,6 +297,9 @@ export class LAppLive2DManager {
     this._viewMatrix = new CubismMatrix44();
     this._models = new csmVector<LAppModel>();
     this._sceneIndex = 0;
+
+    this.emotionAnalyzer = new EmotionAnalyzer();
+    this.emotionSync = new EmotionSync();
   }
 
   /**
