@@ -139,6 +139,7 @@ export class LAppModel extends CubismUserModel {
   private _emotionBlendMode: 'replace' | 'additive' = 'replace';
   private _globalEmotionIntensity: number = 1.0;
   private _emotionParameterIds: Map<string, CubismIdHandle> = new Map();
+  private _activeEmotions: Map<string, number> = new Map();
 
   // Lip sync
   private _externalLipSyncValue: number = 0;
@@ -158,26 +159,18 @@ export class LAppModel extends CubismUserModel {
   /**
    * Set a single emotion with intensity
    */
-  public setEmotion(emotion: string, intensity: number = 1.0, duration?: number, fadeSpeed?: number): void {
-    if (!EMOTION_MAPPINGS[emotion]) {
-      CubismLogError(`Unknown emotion: ${emotion}`);
-      return;
+  // Enhanced setEmotion method with better debugging
+  public setEmotion(param: string, value: number): void {
+    console.log(`setEmotion called: ${param} = ${value}`);
+    
+    // Clamp value to reasonable range
+    const clampedValue = Math.max(-2, Math.min(2, value));
+    if (clampedValue !== value) {
+      console.log(`Clamped ${param} from ${value} to ${clampedValue}`);
     }
-
-    const state: EmotionState = {
-      intensity: this._emotionStates.get(emotion)?.intensity || 0,
-      targetIntensity: Math.max(0, Math.min(1, intensity)),
-      fadeSpeed: fadeSpeed || this._defaultFadeSpeed,
-      duration: duration,
-      startTime: performance.now() / 1000
-    };
-
-    this._emotionStates.set(emotion, state);
-    this._currentEmotion = emotion;
-
-    if (this._debugMode) {
-      LAppPal.printMessage(`[EMOTION] Set ${emotion} to ${intensity}`);
-    }
+    
+    this.setParameterValueByName(param, clampedValue);
+    this._activeEmotions.set(param, clampedValue);
   }
 
   /**
@@ -238,8 +231,42 @@ export class LAppModel extends CubismUserModel {
   }
 
   public getParameterIndex(parameterName: string): number {
+    // Try to find parameter by name directly first
+    for (let i = 0; i < this._model.getParameterCount(); i++) {
+      const paramId = this._model.getParameterId(i);
+      if (paramId.getString() === parameterName) {
+        return i;
+      }
+    }
+    
+    // If not found, try using ID manager as fallback
     const paramId = CubismFramework.getIdManager().getId(parameterName);
-    return this._model.getParameterIndex(paramId);
+    const index = this._model.getParameterIndex(paramId);
+    
+    if (index === -1) {
+      console.warn(`Parameter not found: ${parameterName}`);
+    }
+    
+    return index;
+  }
+
+  public setParameterValueByName(parameterName: string, value: number): void {
+    const index = this.getParameterIndex(parameterName);
+    if (index >= 0) {
+      console.log(`Setting ${parameterName} (index ${index}) to ${value}`);
+      this._model.setParameterValueByIndex(index, value);
+    } else {
+      console.warn(`Cannot set parameter: ${parameterName} - not found`);
+    }
+  }
+
+  public getParameterValueByName(parameterName: string): number {
+    const index = this.getParameterIndex(parameterName);
+    if (index >= 0) {
+      return this._model.getParameterValueByIndex(index);
+    }
+    console.warn(`Cannot get parameter: ${parameterName} - not found`);
+    return 0;
   }
 
   public setParameterValueByIndex(index: number, value: number): void {
@@ -1166,6 +1193,23 @@ export class LAppModel extends CubismUserModel {
     this._allMotionCount = 0;
     this._wavFileHandler = new LAppWavFileHandler();
     this._consistency = false;
+  }
+
+  public debugParameters(): void {
+    console.log("=== Model Parameters Debug ===");
+    const parameterCount = this._model.getParameterCount();
+    console.log(`Total parameters: ${parameterCount}`);
+    
+    for (let i = 0; i < parameterCount; i++) {
+      const paramId = this._model.getParameterId(i);
+      const paramName = paramId.getString();
+      const currentValue = this._model.getParameterValueByIndex(i);
+      const minValue = this._model.getParameterMinimumValueByIndex(i);
+      const maxValue = this._model.getParameterMaximumValueByIndex(i);
+      
+      console.log(`[${i}] ${paramName}: ${currentValue} (range: ${minValue} to ${maxValue})`);
+    }
+    console.log("=== End Debug ===");
   }
 
   private _subdelegate: LAppSubdelegate;

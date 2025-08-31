@@ -123,7 +123,34 @@ export class LAppLive2DManager {
     model.draw(projection);
   }
 
-  // Updated method to handle the new EmotionBlend array structure
+  // Add a simple test method
+  public testBasicEmotion(): void {
+    console.log("Testing basic emotion...");
+    
+    if (this._models.getSize() > 0) {
+      const model = this._models.at(0);
+      if (model) {
+        // First, debug what parameters exist
+        model.debugParameters();
+        
+        // Try setting a simple parameter directly
+        console.log("Setting ParamMouthForm to 1.0");
+        model.setEmotion("ParamMouthForm", 1.0);
+        
+        // Try a few other common parameters
+        setTimeout(() => {
+          console.log("Setting ParamCheek to 0.5");
+          model.setEmotion("ParamCheek", 0.5);
+        }, 1000);
+        
+        setTimeout(() => {
+          console.log("Setting ParamEyeLSmile to 0.8");
+          model.setEmotion("ParamEyeLSmile", 0.8);
+        }, 2000);
+      }
+    }
+  }
+
   public setModelEmotion(text: string): void {
     const emotionResult = this.emotionAnalyzer.analyzeText(text);
     const emotionBlends = this.emotionSync.setEmotion(emotionResult);
@@ -140,32 +167,21 @@ export class LAppLive2DManager {
   }
 
   private applyEmotionBlend(model: LAppModel, blend: EmotionBlend): void {
+    console.log(`Applying emotion blend: ${blend.param} = ${blend.value} (${blend.blendMode})`);
+    
     switch (blend.blendMode) {
       case 'replace':
-        model.setParameterValueByIndex(
-          model.getParameterIndex(blend.param), 
-          blend.value
-        );
+        model.setParameterValueByName(blend.param, blend.value);
         break;
         
       case 'additive':
-        const currentValue = model.getParameterValueByIndex(
-          model.getParameterIndex(blend.param)
-        );
-        model.setParameterValueByIndex(
-          model.getParameterIndex(blend.param), 
-          currentValue + blend.value
-        );
+        const currentValue = model.getParameterValueByName(blend.param);
+        model.setParameterValueByName(blend.param, currentValue + blend.value);
         break;
         
       case 'multiply':
-        const currentValue2 = model.getParameterValueByIndex(
-          model.getParameterIndex(blend.param)
-        );
-        model.setParameterValueByIndex(
-          model.getParameterIndex(blend.param), 
-          currentValue2 * blend.value
-        );
+        const currentValue2 = model.getParameterValueByName(blend.param);
+        model.setParameterValueByName(blend.param, currentValue2 * blend.value);
         break;
     }
   }
@@ -224,12 +240,10 @@ export class LAppLive2DManager {
     const nextAnimation = this.emotionSync.dequeueAnimation();
     if (nextAnimation && this._models.getSize() > 0) {
       const model = this._models.at(0);
+      
       if (model) {
-        // Apply animation trigger
-        model.setParameterValueByIndex(
-          model.getParameterIndex(nextAnimation.param),
-          nextAnimation.value
-        );
+        const paramIndex = model.getParameterIndex(nextAnimation.param);
+        model.setParameterValueByIndex(paramIndex, nextAnimation.value);
       }
     }
   }
