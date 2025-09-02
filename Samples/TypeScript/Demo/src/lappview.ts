@@ -9,7 +9,6 @@ import { CubismMatrix44 } from '@framework/math/cubismmatrix44';
 import { CubismViewMatrix } from '@framework/math/cubismviewmatrix';
 
 import * as LAppDefine from './lappdefine';
-import { LAppDelegate } from './lappdelegate';
 import { LAppPal } from './lapppal';
 import { LAppSprite } from './lappsprite';
 import { TextureInfo } from './lapptexturemanager';
@@ -87,42 +86,7 @@ export class LAppView {
     // Setup chat interface
     this.setupChatInterface();
 
-    // Setup global test function after initialization
-    this.setupGlobalTestFunction();
-
     return true;
-  }
-
-  private setupGlobalTestFunction(): void {
-    // Add global test function to window
-    (window as any).testEmotion = () => {
-      console.log('Testing emotion from LAppView...');
-      const manager = this._subdelegate.getLive2DManager();
-      if (manager) {
-        manager.testBasicEmotion();
-      } else {
-        console.error('Live2D Manager not found');
-      }
-    };
-
-    // Also add individual emotion tests
-    (window as any).testHappy = () => {
-      const manager = this._subdelegate.getLive2DManager();
-      if (manager) manager.testEmotion('happy');
-    };
-
-    (window as any).testSad = () => {
-      const manager = this._subdelegate.getLive2DManager();
-      if (manager) manager.testEmotion('sad');
-    };
-
-    (window as any).testAngry = () => {
-      const manager = this._subdelegate.getLive2DManager();
-      if (manager) manager.testEmotion('angry');
-    };
-
-    console.log('✅ Global emotion test functions ready!');
-    console.log('Try: testEmotion(), testHappy(), testSad(), testAngry()');
   }
 
   /**
@@ -358,7 +322,6 @@ export class LAppView {
 
     // Add emotion test button listeners
     const testButtons = {
-      'test-debug': () => this.testDebugEmotion(),
       'test-happy': () => this.testEmotion('happy'),
       'test-sad': () => this.testEmotion('sad'),
       'test-angry': () => this.testEmotion('angry'),
@@ -370,14 +333,6 @@ export class LAppView {
       const button = document.getElementById(id);
       button?.addEventListener('click', handler);
     });
-  }
-
-  private testDebugEmotion(): void {
-    console.log('🔍 Running emotion debug test...');
-    const manager = this._subdelegate.getLive2DManager();
-    if (manager) {
-      manager.testBasicEmotion();
-    }
   }
 
   private testEmotion(emotionName: string): void {
@@ -481,9 +436,6 @@ export class LAppView {
            Emotion Tests
         </h4>
         <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
-          <button id="test-debug" style="padding: 6px; background: #6c757d; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 11px;">
-            🔍 Debug
-          </button>
           <button id="test-happy" style="padding: 6px; background: #28a745; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 11px;">
             😊 Happy
           </button>

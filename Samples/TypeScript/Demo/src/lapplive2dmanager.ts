@@ -16,7 +16,7 @@ import { LAppSubdelegate } from './lappsubdelegate';
 import { currentLipSyncAnalyzer } from './voice-synthesis';
 
 import { EmotionAnalyzer, EmotionResult } from './emotionAnalyzer';
-import { EmotionSync, EmotionBlend } from './emotionSync';
+import { EmotionSync, EmotionAction } from './emotionSync';
 
 /**
  * サンプルアプリケーションにおいてCubismModelを管理するクラス
@@ -116,183 +116,81 @@ export class LAppLive2DManager {
       model.setExternalLipSyncValue(0);
     }
 
-    // Update emotions each frame
-    this.updateEmotions(deltaTimeSeconds);
-
     model.update();
     model.draw(projection);
   }
 
-  // Add a simple test method
-  public testBasicEmotion(): void {
-    console.log("Testing basic emotion...");
-    
-    if (this._models.getSize() > 0) {
-      const model = this._models.at(0);
-      if (model) {
-        // First, debug what parameters exist
-        model.debugParameters();
-        
-        // Try setting a simple parameter directly
-        console.log("Setting ParamMouthForm to 1.0");
-        model.setEmotion("ParamMouthForm", 1.0);
-        
-        // Try a few other common parameters
-        setTimeout(() => {
-          console.log("Setting ParamCheek to 0.5");
-          model.setEmotion("ParamCheek", 0.5);
-        }, 1000);
-        
-        setTimeout(() => {
-          console.log("Setting ParamEyeLSmile to 0.8");
-          model.setEmotion("ParamEyeLSmile", 0.8);
-        }, 2000);
-      }
-    }
-  }
-
-  
-
+  /**
+   * Processes the text from the AI, analyzes the emotion, and triggers the corresponding action.
+   * @param text The text response from the AI.
+   */
   public processTextEmotion(text: string): void {
     const emotionResult = this.emotionAnalyzer.analyzeEmotion(text);
-    if (emotionResult.confidence > 0.3) { // Threshold for emotion detection
-        this.applyEmotionToModel(emotionResult);
+    const model = this._models.at(0);
+
+    if (!model) {
+      console.error('❌ No model available to apply emotion.');
+      return;
     }
+
+    let action: EmotionAction | null = null;
+    if (emotionResult.confidence > 0.3) { // Threshold for emotion detection
+      action = this.emotionSync.getEmotionAction(emotionResult);
+    }
+
+    // If no specific emotion is detected, or on error, reset to neutral.
+    if (!action) {
+      action = this.emotionSync.getNeutralAction();
+    }
+    
+    this.applyEmotionAction(action);
   }
 
-  public applyEmotionToModel(emotionResult: EmotionResult): void {
-    console.group(`🎬 [LAppManager] Applying Emotion to Model`);
-    console.log(`Emotion: ${emotionResult.emotion}, Intensity: ${emotionResult.intensity.toFixed(3)}`);
-    
-    // 🔍 DEBUG: Check if emotionSync exists
-    console.log(`🔍 [DEBUG] emotionSync exists:`, !!this.emotionSync);
-    console.log(`🔍 [DEBUG] emotionSync type:`, typeof this.emotionSync);
-    
-    if (!this.emotionSync) {
-        console.error('❌ [DEBUG] emotionSync is null/undefined!');
-        console.groupEnd();
-        return;
+  /**
+   * Applies the emotion action (expression and motion) to the model.
+   * @param action The EmotionAction containing the file paths for the expression and motion.
+   */
+  public applyEmotionAction(action: EmotionAction): void {
+    if (!action) return;
+
+    const model = this._models.at(0);
+    if (!model) {
+      console.error('❌ No model available for emotion action.');
+      return;
     }
-    
-    try {
-        console.log(`🔍 [DEBUG] About to call emotionSync.setEmotion...`);
-        const emotionBlends = this.emotionSync.setEmotion(emotionResult);
-        console.log(`🔍 [DEBUG] setEmotion returned:`, emotionBlends);
-        
-        const model = this._models.at(0); // Corrected from getModel(0)
-        
-        if (!model) {
-            console.error('❌ No model available');
-            console.groupEnd();
-            return;
-        }
-        
-        console.log(`🎭 Model found, applying ${emotionBlends.length} parameter changes:`);
-        
-        emotionBlends.forEach((blend, index) => {
-            console.log(`[${index}] Applying: ${blend.param} = ${blend.value.toFixed(3)}`);
-            const success = model.setParameterValueByName(blend.param, blend.value);
-            
-            if (!success) {
-                console.error(`❌ Failed to apply parameter: ${blend.param}`);
-            }
-        });
-        
-    } catch (error) {
-        console.error('❌ [DEBUG] Error calling emotionSync.setEmotion:', error);
+
+    console.group(`🎬 [LAppManager] Applying Emotion Action`);
+    console.log(`Emotion: ${this.emotionSync.getCurrentEmotion()}`);
+    console.log(`Expression: ${action.expressionFile}`);
+    console.log(`Idle Motion: ${action.idleMotionFile}`);
+
+    // Set the expression
+    if (action.expressionFile) {
+      model.startExpressionFromFile(action.expressionFile);
+    }
+
+    // Set the corresponding idle motion
+    if (action.idleMotionFile) {
+      model.startMotionByFile(action.idleMotionFile, LAppDefine.PriorityIdle);
     }
     
     console.groupEnd();
   }
 
-  private applyEmotionBlend(model: LAppModel, blend: EmotionBlend): void {
-    console.log(`Applying emotion blend: ${blend.param} = ${blend.value} (${blend.blendMode})`);
+  public testEmotion(emotionName: string): void {
+    console.log(`[APP] Testing emotion: ${emotionName}`);
+    const emotionResult: EmotionResult = {
+        emotion: emotionName,
+        confidence: 0.9,
+        intensity: 0.8
+    };
     
-    switch (blend.blendMode) {
-      case 'replace':
-        model.setParameterValueByName(blend.param, blend.value);
-        break;
-        
-      case 'additive':
-        const currentValue = model.getParameterValueByName(blend.param);
-        model.setParameterValueByName(blend.param, currentValue + blend.value);
-        break;
-        
-      case 'multiply':
-        const currentValue2 = model.getParameterValueByName(blend.param);
-        model.setParameterValueByName(blend.param, currentValue2 * blend.value);
-        break;
+    const action = this.emotionSync.getEmotionAction(emotionResult);
+    if (action) {
+        this.applyEmotionAction(action);
+    } else {
+        console.warn(`[APP] No action found for test emotion: ${emotionName}`);
     }
-  }
-
-  // Method to get current active emotions (returns Map<string, EmotionBlend>)
-  public getActiveEmotions(): Map<string, EmotionBlend> {
-    return this.emotionSync.getActiveEmotions();
-  }
-
-  // Method to get simple emotion values for UI display
-  public getActiveEmotionValues(): Map<string, number> {
-    const activeEmotions = this.emotionSync.getActiveEmotions();
-    const emotionValues = new Map<string, number>();
-    
-    for (const [param, blend] of activeEmotions) {
-      emotionValues.set(param, blend.value);
-    }
-    
-    return emotionValues;
-  }
-
-  // Updated test emotions with proper typing
-  private readonly testEmotions: Record<string, EmotionResult> = {
-    happy: { emotion: 'happy', confidence: 0.9, intensity: 0.8 },
-    sad: { emotion: 'sad', confidence: 0.9, intensity: 0.7 },
-    angry: { emotion: 'angry', confidence: 0.9, intensity: 0.9 },
-    surprised: { emotion: 'surprised', confidence: 0.8, intensity: 0.6 },
-    darkAngry: { emotion: 'darkAngry', confidence: 0.9, intensity: 1.0 },
-    crying: { emotion: 'crying', confidence: 0.8, intensity: 0.9 },
-    dramatic: { emotion: 'dramatic', confidence: 0.7, intensity: 0.8 }
-  };
-
-  public testEmotion(emotionName: keyof typeof this.testEmotions): void {
-    const emotionResult = this.testEmotions[emotionName];
-    if (emotionResult) {
-      this.applyEmotionToModel(emotionResult);
-    }
-  }
-
-  // Method to update emotions each frame
-  public updateEmotions(deltaTime: number): void {
-    // Fade emotions over time
-    this.emotionSync.fadeEmotions(deltaTime);
-    
-    // Apply any active emotion blends to the model
-    const activeBlends = this.emotionSync.getActiveEmotions(); // Corrected from getActiveBlends()
-    if (activeBlends && activeBlends.size > 0) { // Corrected from .length to .size
-        console.log(`🔄 [LAppManager] Updating ${activeBlends.size} active emotion blends`); // Corrected from .length to .size
-        // Apply each active blend...
-        activeBlends.forEach((blend, param) => { // Iterate Map correctly
-            const model = this._models.at(0);
-            if (model) {
-                model.setParameterValueByName(param, blend.value);
-            }
-        });
-    }
-    
-    // Process animation queue
-    const nextAnimation = this.emotionSync.dequeueAnimation();
-    if (nextAnimation && this._models.getSize() > 0) {
-      const model = this._models.at(0);
-      
-      if (model) {
-        const paramIndex = model.getParameterIndex(nextAnimation.param);
-        model.setParameterValueByIndex(paramIndex, nextAnimation.value);
-      }
-    }
-  }
-
-  // Method to clear all emotions
-  public clearEmotions(): void {
-    this.emotionSync.clearAllEmotions();
   }
 
   /**

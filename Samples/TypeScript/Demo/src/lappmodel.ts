@@ -131,9 +131,10 @@ export class LAppModel extends CubismUserModel {
         // Get current value before setting
         const oldValue = this._model.getParameterValueByIndex(index);
         
-        // Get parameter range
-        const minValue = this._model.getParameterMinimumValue(index);
-        const maxValue = this._model.getParameterMaximumValue(index);
+        // Get parameter range - ADD NULL CHECKS HERE
+        const minValue = this._model.getParameterMinimumValue(index) ?? -1.0;
+        const maxValue = this._model.getParameterMaximumValue(index) ?? 1.0;
+        const defaultValue = this._model.getParameterDefaultValue(index) ?? 0.0;
         
         // Clamp value to valid range
         const clampedValue = Math.max(minValue, Math.min(maxValue, value));
@@ -147,6 +148,7 @@ export class LAppModel extends CubismUserModel {
         console.log(`📊 Parameter Details:`);
         console.log(`   Index: ${index}`);
         console.log(`   Range: ${minValue.toFixed(2)} → ${maxValue.toFixed(2)}`);
+        console.log(`   Default: ${defaultValue.toFixed(2)}`);
         console.log(`   Requested: ${value.toFixed(3)}`);
         console.log(`   Clamped: ${clampedValue.toFixed(3)}`);
         console.log(`   Old Value: ${oldValue.toFixed(3)}`);
@@ -156,18 +158,11 @@ export class LAppModel extends CubismUserModel {
         console.groupEnd();
         return true;
     } else {
-        console.error(`❌ Parameter "${parameterName}" not found (index: ${index})`);
-        
-        // Show similar parameter names for debugging
-        const similar = this.findSimilarParameterNames(parameterName);
-        if (similar.length > 0) {
-            console.log(`🔍 Similar parameters found:`, similar);
-        }
-        
+        console.error(`❌ Parameter "${parameterName}" not found`);
         console.groupEnd();
         return false;
     }
-  }
+}
 
   public getParameterValueByName(parameterName: string): number {
     const index = this.getParameterIndex(parameterName);
@@ -712,6 +707,114 @@ export class LAppModel extends CubismUserModel {
         this.setExpression(name);
         return;
       }
+    }
+  }
+
+  /**
+   * Starts an expression by loading it directly from its file path.
+   * @param expressionFile The file path of the .exp3.json file.
+   */
+  public startExpressionFromFile(expressionFile: string): void {
+    const expressionId = expressionFile; // Use file path as a unique ID
+
+    if (this._debugMode) {
+      LAppPal.printMessage(`[APP]expression: [${expressionId}]`);
+    }
+
+    // Check if the expression is already cached
+    let motion: ACubismMotion = this._expressions.getValue(expressionId);
+
+    if (motion != null) {
+      // Expression is cached, play it
+      this._expressionManager.startMotion(motion, false);
+    } else {
+      // Expression not cached, load it
+      const path = this._modelHomeDir + expressionFile;
+      fetch(path)
+        .then(response => {
+          if (!response.ok) throw new Error(`Failed to load expression: ${path}`);
+          return response.arrayBuffer();
+        })
+        .then(arrayBuffer => {
+          const newMotion = this.loadExpression(
+            arrayBuffer,
+            arrayBuffer.byteLength,
+            expressionId
+          );
+          this._expressions.setValue(expressionId, newMotion); // Cache it
+          this._expressionManager.startMotion(newMotion, false);
+        })
+        .catch(error => {
+          CubismLogError(error);
+          if (this._debugMode) {
+            LAppPal.printMessage(`[APP]expression[${expressionId}] failed to load.`);
+          }
+        });
+    }
+  }
+
+  /**
+   * Starts a motion by loading it directly from its file path.
+   * @param motionFile The file path of the .motion3.json file.
+   * @param priority The priority to play the motion with.
+   */
+  public startMotionByFile(
+    motionFile: string,
+    priority: number
+  ): CubismMotionQueueEntryHandle {
+    const motionId = motionFile; // Use file path as a unique ID
+
+    if (priority == LAppDefine.PriorityForce) {
+      this._motionManager.setReservePriority(priority);
+    } else if (!this._motionManager.reserveMotion(priority)) {
+      if (this._debugMode) {
+        LAppPal.printMessage("[APP]can't start motion.");
+      }
+      return InvalidMotionQueueEntryHandleValue;
+    }
+
+    // Check if the motion is already cached
+    let motion: CubismMotion = this._motions.getValue(motionId) as CubismMotion;
+
+    if (motion != null) {
+      // Motion is cached, play it
+      if (this._debugMode) {
+        LAppPal.printMessage(`[APP]start motion: [${motionId}]`);
+      }
+      return this._motionManager.startMotionPriority(motion, false, priority);
+    } else {
+      // Motion not cached, load it
+      const path = this._modelHomeDir + motionFile;
+      fetch(path)
+        .then(response => {
+          if (!response.ok) throw new Error(`Failed to load motion: ${path}`);
+          return response.arrayBuffer();
+        })
+        .then(arrayBuffer => {
+          const newMotion = this.loadMotion(
+            arrayBuffer,
+            arrayBuffer.byteLength,
+            motionId
+          );
+          
+          if (newMotion) {
+            newMotion.setEffectIds(this._eyeBlinkIds, this._lipSyncIds);
+            this._motions.setValue(motionId, newMotion); // Cache it
+
+            if (this._debugMode) {
+              LAppPal.printMessage(`[APP]start motion: [${motionId}]`);
+            }
+            this._motionManager.startMotionPriority(newMotion, false, priority);
+          } else {
+             this._motionManager.setReservePriority(LAppDefine.PriorityNone);
+          }
+        })
+        .catch(error => {
+            CubismLogError(error);
+            this._motionManager.setReservePriority(LAppDefine.PriorityNone);
+        });
+        
+      return InvalidMotionQueueEntryHandleValue; // Motion is loading asynchronously
     }
   }
 
