@@ -15,61 +15,80 @@ export class EmotionSync {
 
   constructor() {
     // This map links the emotion keyword from EmotionAnalyzer to the corresponding files
-    // provided by the user for the Lisette model.
+    // for the March7th model.
     this.EMOTION_TO_FILE_MAP = new Map([
       [
-        'neutral', {
+        'neutral',
+        {
           expressionFile: '', // No expression for neutral
-          idleMotionFile: 'Animations/breathing.motion3.json'
+          idleMotionFile: '' // Use default idle motion
         }
       ],
       [
-        'happy', { // Using 'shy' as a proxy for happy as no direct happy anim was listed
-          expressionFile: 'Expressions/shy.exp3.json',
-          idleMotionFile: 'Animations/shy_idle.motion3.json'
+        'happy',
+        {
+          expressionFile: 'exp/o8.exp3.json', // 星星 (Stars)
+          idleMotionFile: ''
         }
       ],
       [
-        'sad', {
-          expressionFile: 'Expressions/sad.exp3.json',
-          idleMotionFile: 'Animations/sad_idle.motion3.json'
+        'sad',
+        {
+          expressionFile: 'exp/o6.exp3.json', // 哭 (Crying)
+          idleMotionFile: ''
         }
       ],
       [
-        'angry', {
-          expressionFile: 'Expressions/angry.exp3.json',
-          idleMotionFile: 'Animations/angry_idle.motion3.json'
+        'angry',
+        {
+          expressionFile: 'exp/o5.exp3.json', // 黑脸 (Angry face)
+          idleMotionFile: ''
         }
       ],
       [
-        'frenzy', {
-          expressionFile: 'Expressions/frenzy.exp3.json',
-          idleMotionFile: 'Animations/frenzy_idle.motion3.json'
+        'frenzy',
+        {
+          // Using stars for excitement/frenzy
+          expressionFile: 'exp/o8.exp3.json', // 星星 (Stars)
+          idleMotionFile: ''
         }
       ],
       [
-        'surprised', { // No specific idle animation for surprised, using breathing
-          expressionFile: 'Expressions/sans_eye_glow.exp3.json', // Using sans eye for surprise
-          idleMotionFile: 'Animations/breathing.motion3.json'
+        'surprised',
+        {
+          // Using facepalm for surprise/shock
+          expressionFile: 'exp/o1.exp3.json', // 捂脸 (Facepalm)
+          idleMotionFile: ''
         }
       ],
       [
-        'crying', {
-          expressionFile: 'Expressions/tear.exp3.json',
-          idleMotionFile: 'Animations/sad_idle.motion3.json' // Use sad idle for crying
+        'crying',
+        {
+          expressionFile: 'exp/o6.exp3.json', // 哭 (Crying)
+          idleMotionFile: ''
         }
       ],
       [
-        'shy', {
-          expressionFile: 'Expressions/shy.exp3.json',
-          idleMotionFile: 'Animations/shy_idle.motion3.json'
+        'shy',
+        {
+          expressionFile: 'exp/o4.exp3.json', // 脸红 (Blushing)
+          idleMotionFile: ''
         }
       ],
-       // "darkAngry" can be mapped to a more intense expression if available
       [
-        'darkAngry', {
-          expressionFile: 'Expressions/dark_mask.exp3.json',
-          idleMotionFile: 'Animations/angry_idle.motion3.json'
+        'darkAngry',
+        {
+          // Re-using angry
+          expressionFile: 'exp/o5.exp3.json', // 黑脸 (Angry face)
+          idleMotionFile: ''
+        }
+      ],
+      [
+        'dramatic',
+        {
+          // Using sweating for dramatic/nervousness
+          expressionFile: 'exp/o7.exp3.json', // 流汗 (Sweating)
+          idleMotionFile: ''
         }
       ]
     ]);

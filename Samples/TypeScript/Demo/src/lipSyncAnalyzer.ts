@@ -19,7 +19,7 @@ export class LipSyncAnalyzer {
     const avg = this.dataArray.reduce((sum, val) => sum + Math.abs(val - 128), 0) / this.dataArray.length / 128;
     
     // Simple threshold-based approach
-    let result = avg * 3.0; // Moderate amplification
+    let result = avg * 2.0; // Moderate amplification
     
     // Apply thresholds for better mouth behavior
     if (result < 0.05) result = 0; // Ensure mouth closes completely during silence
