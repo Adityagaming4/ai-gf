@@ -471,6 +471,7 @@ export class LAppModel extends CubismUserModel {
 
       this._modelSetting.getLayoutMap(layout);
       this._modelMatrix.setupFromLayout(layout);
+      this._modelMatrix.translateRelative(0.0, -0.75); // Manually move model down
       this._state = LoadStep.LoadMotion;
       loadCubismMotion();
     };
@@ -558,7 +559,8 @@ export class LAppModel extends CubismUserModel {
       let mouthOpenValue = this._externalLipSyncValue > 0 ? this._externalLipSyncValue : 0;
       
       for (let i = 0; i < this._lipSyncIds.getSize(); ++i) {
-        this._model.addParameterValueById(this._lipSyncIds.at(i), mouthOpenValue * 1.5, 0.8);
+        this._model.addParameterValueById(this._lipSyncIds.at(i), mouthOpenValue * 2.0, 2.0
+      );
       }
       
       if (this._externalLipSyncValue > 0.1) {

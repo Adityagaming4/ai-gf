@@ -1,14 +1,14 @@
 {
 	"Version": 3,
 	"FileReferences": {
-		"Moc": "椿.moc3",
+		"Moc": "camellya.moc3",
 		"Textures": [
-			"椿.4096/texture_00.png",
-			"椿.4096/texture_01.png",
-			"椿.4096/texture_02.png"
+			"camellya.4096/texture_00.png",
+			"camellya.4096/texture_01.png",
+			"camellya.4096/texture_02.png"
 		],
-		"Physics": "椿.physics3.json",
-		"DisplayInfo": "椿.cdi3.json"
+		"Physics": "camellya.physics3.json",
+		"DisplayInfo": "camellya.cdi3.json"
 	},
 	"Groups": [
 		{

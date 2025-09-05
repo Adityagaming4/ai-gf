@@ -18,8 +18,8 @@ export const CanvasSize: { width: number; height: number } | 'auto' = 'auto';
 export const CanvasNum = 1;
 
 // 画面
-export const ViewScale = 1.0;
-export const ViewMaxScale = 2.0;
+export const ViewScale = 4.2;
+export const ViewMaxScale = 4.2;
 export const ViewMinScale = 0.8;
 
 export const ViewLogicalLeft = -1.0;
@@ -36,7 +36,7 @@ export const ViewLogicalMaxTop = 2.0;
 export const ResourcesPath = '../../Resources/';
 
 // モデルの後ろにある背景の画像ファイル
-export const BackImageName = 'back_class_normal.png';
+export const BackImageName = 'image.png';
 
 // 歯車
 export const GearImageName = 'icon_gear.png';
@@ -47,11 +47,7 @@ export const PowerImageName = 'CloseNormal.png';
 // モデル定義---------------------------------------------
 // モデルを配置したディレクトリ名の配列
 // ディレクトリ名とmodel3.jsonの名前を一致させておくこと
-export const ModelDir: string[] = [
-  'IceGIrlLive2D',
-  'Lisette',
-  'camellya'
-];
+export const ModelDir: string[] = ['March7th'];
 export const ModelDirSize: number = ModelDir.length;
 
 // 外部定義ファイル（json）と合わせる

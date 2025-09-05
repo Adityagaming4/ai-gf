@@ -3,7 +3,7 @@ import { LipSyncAnalyzer } from './lipSyncAnalyzer';
 export let currentLipSyncAnalyzer: LipSyncAnalyzer | null = null;
 
 export class ElevenLabsVoiceSynthesis {
-  private voiceId: string = 'eVItLK1UvXctxuaRV2Oq'; // Sexy Female Villain Voice
+  private voiceId: string = 'jGf6Nvwr7qkFPrcLThmD'; // Sexy Female Villain Voice
 
   public async speakText(text: string): Promise<void> {
     const apiKey = import.meta.env.VITE_ELEVENLABS_API_KEY;
