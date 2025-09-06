@@ -20,21 +20,21 @@ export class EmotionSync {
       [
         'neutral',
         {
-          expressionFile: '', // No expression for neutral
+          expressionFile: 'exp/n.exp3.json', // No expression for neutral
           idleMotionFile: '' // Use default idle motion
         }
       ],
       [
         'happy',
         {
-          expressionFile: 'exp/o8.exp3.json', // 星星 (Stars)
+          expressionFile: 'exp/o1.exp3.json', // 星星 (Stars)
           idleMotionFile: ''
         }
       ],
       [
         'sad',
         {
-          expressionFile: 'exp/o6.exp3.json', // 哭 (Crying)
+          expressionFile: '', // 哭 (Crying)
           idleMotionFile: ''
         }
       ],
@@ -49,7 +49,7 @@ export class EmotionSync {
         'frenzy',
         {
           // Using stars for excitement/frenzy
-          expressionFile: 'exp/o8.exp3.json', // 星星 (Stars)
+          expressionFile: 'exp/o4.exp3.json', // 星星 (Stars)
           idleMotionFile: ''
         }
       ],
@@ -64,7 +64,7 @@ export class EmotionSync {
       [
         'crying',
         {
-          expressionFile: 'exp/o6.exp3.json', // 哭 (Crying)
+          expressionFile: '', // 哭 (Crying)
           idleMotionFile: ''
         }
       ],

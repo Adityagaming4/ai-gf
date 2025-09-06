@@ -134,7 +134,7 @@ export class LAppLive2DManager {
     }
 
     let action: EmotionAction | null = null;
-    if (emotionResult.confidence > 0.3) { // Threshold for emotion detection
+    if (emotionResult.confidence > 0.1) { // Threshold for emotion detection
       action = this.emotionSync.getEmotionAction(emotionResult);
     }
 
@@ -175,6 +175,14 @@ export class LAppLive2DManager {
     }
     
     console.groupEnd();
+  }
+
+  public setNeutralExpression(): void {
+    console.log('😐 [LAppManager] Resetting to neutral expression.');
+    const neutralAction = this.emotionSync.getNeutralAction();
+    if (neutralAction) {
+      this.applyEmotionAction(neutralAction);
+    }
   }
 
   public testEmotion(emotionName: string): void {

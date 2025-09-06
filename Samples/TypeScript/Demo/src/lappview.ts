@@ -240,7 +240,7 @@ export class LAppView {
           border: none;
           outline: none;
           background: transparent;
-          color: white;
+          color: black;
           font-size: 14px;
           padding: 8px;
         " />
@@ -274,16 +274,22 @@ export class LAppView {
     if (!userMessage) return;
 
     chatInput.value = '';
-    statusEl.textContent = 'Hmm... let me think';
+    statusEl.textContent = 'Thinking... ';
+    statusEl.style.color = 'black';
 
     try {
       const aiResponse = await this._aiVTuber.getAIResponse(userMessage);
 
+      // Set model emotion before speaking
+      this._subdelegate.getLive2DManager().processTextEmotion(aiResponse);
+
+      // Speak and wait for it to finish
       this.updateVoiceStatus('Speaking...');
       await this._voiceSynth.speakText(aiResponse);
       this.updateVoiceStatus('Voice Ready');
 
-      this._subdelegate.getLive2DManager().processTextEmotion(aiResponse);
+      // Reset emotion back to neutral
+      this._subdelegate.getLive2DManager().setNeutralExpression();
 
       statusEl.textContent = 'Here you go';
     } catch (error) {
@@ -297,7 +303,7 @@ export class LAppView {
   }
 
   private updateVoiceStatus(status: string): void {
-    console.log(`🎤 Voice Status: ${status}`);
+    console.log(` Voice Status: ${status}`);
   }
 
   // ====== Private fields ======
