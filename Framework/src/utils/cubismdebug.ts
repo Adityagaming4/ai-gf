@@ -27,11 +27,11 @@ export const CSM_ASSERT = (expr: any) => {
   console.assert(expr);
 };
 
-export let CubismLogVerbose: (fmt: string, ...args: any[]) => void;
-export let CubismLogDebug: (fmt: string, ...args: any[]) => void;
-export let CubismLogInfo: (fmt: string, ...args: any[]) => void;
-export let CubismLogWarning: (fmt: string, ...args: any[]) => void;
-export let CubismLogError: (fmt: string, ...args: any[]) => void;
+export let CubismLogVerbose: (fmt: string, ...args: any[]) => void = () => {};
+export let CubismLogDebug: (fmt: string, ...args: any[]) => void = () => {};
+export let CubismLogInfo: (fmt: string, ...args: any[]) => void = () => {};
+export let CubismLogWarning: (fmt: string, ...args: any[]) => void = () => {};
+export let CubismLogError: (fmt: string, ...args: any[]) => void = () => {};
 
 if (CSM_LOG_LEVEL <= CSM_LOG_LEVEL_VERBOSE) {
   CubismLogVerbose = (fmt: string, ...args: any[]) => {
